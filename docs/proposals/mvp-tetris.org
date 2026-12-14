@@ -1,9 +1,11 @@
 #+TITLE: Minimum viable command-line Tetris game
 #+SOURCE_RECORD: ?uc-play-tetris
+#+PROPOSAL: TRF-1
 
 * ?bc-tetris Tetris
 :PROPERTIES:
 :KIND: BC
+:IDENTIFIER: BC-1
 :END:
 Serves a player of a command-line falling-block game, giving them a session of moving, rotating, and dropping tetrominoes on a playfield to clear lines and score points.
 
@@ -11,6 +13,7 @@ Serves a player of a command-line falling-block game, giving them a session of m
 :PROPERTIES:
 :KIND: UL
 :BELONGS_TO: ?bc-tetris
+:IDENTIFIER: UL-1
 :END:
 A rectangular grid of cells, ten columns wide and twenty rows tall, in which falling pieces move and lock.
 
@@ -18,6 +21,7 @@ A rectangular grid of cells, ten columns wide and twenty rows tall, in which fal
 :PROPERTIES:
 :KIND: UL
 :BELONGS_TO: ?bc-tetris
+:IDENTIFIER: UL-2
 :END:
 A geometric piece composed of four orthogonally connected unit blocks in one of the seven standard shapes: I, O, T, S, Z, J, or L.
 
@@ -26,6 +30,7 @@ A geometric piece composed of four orthogonally connected unit blocks in one of 
 :KIND: UL
 :BELONGS_TO: ?bc-tetris
 :USES: ?ul-tetromino; ?ul-playfield
+:IDENTIFIER: UL-3
 :END:
 The [[?ul-tetromino][tetromino]] currently falling in the [[?ul-playfield][playfield]] under the player's control, with a grid position and orientation.
 
@@ -34,6 +39,7 @@ The [[?ul-tetromino][tetromino]] currently falling in the [[?ul-playfield][playf
 :KIND: UL
 :BELONGS_TO: ?bc-tetris
 :USES: ?ul-tetromino
+:IDENTIFIER: UL-4
 :END:
 A shuffled sequence containing one copy of each of the seven standard [[?ul-tetromino][tetromino]] shapes, dealt in order before a fresh sequence is shuffled.
 
@@ -42,6 +48,7 @@ A shuffled sequence containing one copy of each of the seven standard [[?ul-tetr
 :KIND: UL
 :BELONGS_TO: ?bc-tetris
 :USES: ?ul-playfield
+:IDENTIFIER: UL-5
 :END:
 The removal of one or more completely filled horizontal rows of the [[?ul-playfield][playfield]], shifting all rows above downward by the number of removed rows.
 
@@ -50,6 +57,7 @@ The removal of one or more completely filled horizontal rows of the [[?ul-playfi
 :KIND: UL
 :BELONGS_TO: ?bc-tetris
 :USES: ?ul-active-piece
+:IDENTIFIER: UL-6
 :END:
 A periodic game step that advances the [[?ul-active-piece][active piece]] downward by one row, or locks it if it cannot descend.
 
@@ -58,6 +66,7 @@ A periodic game step that advances the [[?ul-active-piece][active piece]] downwa
 :KIND: UL
 :BELONGS_TO: ?bc-tetris
 :USES: ?ul-active-piece; ?ul-playfield
+:IDENTIFIER: UL-7
 :END:
 The terminal condition reached when a newly spawned [[?ul-active-piece][active piece]] overlaps locked blocks in the [[?ul-playfield][playfield]], ending the session.
 
@@ -66,6 +75,7 @@ The terminal condition reached when a newly spawned [[?ul-active-piece][active p
 :KIND: UL
 :BELONGS_TO: ?bc-tetris
 :USES: ?ul-playfield; ?ul-active-piece; ?ul-bag
+:IDENTIFIER: UL-8
 :END:
 The complete deterministic snapshot of a Tetris session, comprising the [[?ul-playfield][playfield]], [[?ul-active-piece][active piece]], next piece, [[?ul-bag][bag]], score, cleared lines, level, and status flags.
 
@@ -73,6 +83,7 @@ The complete deterministic snapshot of a Tetris session, comprising the [[?ul-pl
 :PROPERTIES:
 :KIND: ADR
 :USES: ?ul-game-state
+:IDENTIFIER: ADR-1
 :END:
 ** Context
 The game must run as a command-line application in a terminal with zero external dependencies beyond Python 3's standard library. Terminal rendering with curses requires an interactive TTY and wall-clock timing, which makes automated testing fragile if game rules are coupled to terminal I/O. We could embed game rules directly in the curses event loop, or separate a pure-logic engine from a thin curses terminal adapter.
@@ -86,6 +97,7 @@ The application runs in any environment with Python 3 and curses with no third-p
 :KIND: DD
 :CITES: ?adr-python-curses §Decision
 :USES: ?ul-game-state; ?ul-playfield; ?ul-active-piece; ?ul-tetromino; ?ul-bag
+:IDENTIFIER: DD-1
 :END:
 [[?adr-python-curses §Decision]], [[?ul-game-state][game state]], [[?ul-playfield][playfield]], [[?ul-active-piece][active piece]], [[?ul-tetromino][tetromino]], [[?ul-bag][bag]]
 #+begin_src lean
@@ -128,6 +140,7 @@ structure GameState where
 :KIND: IO
 :CITES: ?adr-python-curses §Decision
 :USES: ?ul-active-piece; ?ul-game-state
+:IDENTIFIER: IO-1
 :END:
 Each player input during a session is a single keystroke read in non-blocking mode via curses as decided in [[?adr-python-curses §Decision]], mapped to a command acting on the [[?ul-active-piece][active piece]] or [[?ul-game-state][game state]].
 
@@ -173,6 +186,7 @@ The key m is not a bound control; it is ignored and produces no command.
 :KIND: UI
 :CITES: ?io-keyboard-controls; ?dd-game-state
 :USES: ?ul-playfield; ?ul-active-piece; ?ul-tetromino; ?ul-game-state; ?ul-top-out
+:IDENTIFIER: UI-1
 :END:
 The terminal screen rendered from the [[?dd-game-state]] [[?ul-game-state][game state]] displays the bordered ten-by-twenty [[?ul-playfield][playfield]] with locked cells and the [[?ul-active-piece][active piece]] on the left, and a status sidebar on the right showing the next [[?ul-tetromino][tetromino]], score, lines, level, and control legend. Say '+--------------------+  NEXT\n|[playfield rows 0-19]|  [next piece 4x4]\n+--------------------+  SCORE: [score]\n                        LINES: [lines]\n                        LEVEL: [level]\n                        [controls]'.
 
@@ -208,6 +222,7 @@ Example, where the terminal window is smaller than 44 columns by 24 rows:
 :PROPERTIES:
 :KIND: BR
 :USES: ?ul-playfield; ?ul-active-piece
+:IDENTIFIER: BR-1
 :END:
 Rule: Every block of the [[?ul-active-piece][active piece]] stays within columns zero through nine and above row twenty of the [[?ul-playfield][playfield]] and never occupies a cell already filled by a locked block.
 
@@ -225,6 +240,7 @@ Then a block would leave columns 0..9 or reach row 20, so the position is invali
 :PROPERTIES:
 :KIND: BR
 :USES: ?ul-tetromino; ?ul-bag
+:IDENTIFIER: BR-2
 :END:
 Rule: Every [[?ul-tetromino][tetromino]] is drawn in order from a [[?ul-bag][bag]] containing one copy of each of the seven standard shapes (I, O, T, S, Z, J, L), refilled with a freshly shuffled set of all seven whenever empty.
 
@@ -243,6 +259,7 @@ Then a new shuffled bag of all seven standard shapes is created and its first pi
 :KIND: BR
 :CITES: ?br-playfield-collision
 :USES: ?ul-active-piece; ?ul-playfield
+:IDENTIFIER: BR-3
 :END:
 Rule: Horizontal movement shifts the [[?ul-active-piece][active piece]] by one column, soft drop shifts it down one row, hard drop moves it to the lowest valid row, and ninety-degree rotation tests horizontal kick offsets 0, -1, +1, -2, +2 against [[?br-playfield-collision]] on the [[?ul-playfield][playfield]], leaving the piece unchanged if no offset is valid.
 
@@ -260,6 +277,7 @@ Then every offset fails collision checking and the piece keeps its previous posi
 :PROPERTIES:
 :KIND: BR
 :USES: ?ul-gravity-tick; ?ul-active-piece; ?ul-line-clear
+:IDENTIFIER: BR-4
 :END:
 Rule: Each [[?ul-gravity-tick][gravity tick]] advances the [[?ul-active-piece][active piece]] down one row on an interval of max(0.10, 0.80 - (level - 1) * 0.07) seconds, where level equals 1 plus the integer quotient of total rows removed by [[?ul-line-clear][line clear]] divided by ten.
 
@@ -278,6 +296,7 @@ Then the level is 2 and gravity ticks every 0.73 seconds
 :KIND: BR
 :CITES: ?br-playfield-collision; ?br-gravity-level
 :USES: ?ul-active-piece; ?ul-playfield; ?ul-line-clear
+:IDENTIFIER: BR-5
 :END:
 Rule: When an [[?ul-active-piece][active piece]] cannot descend further under [[?br-playfield-collision]] or completes a hard drop, its blocks lock into the [[?ul-playfield][playfield]], every completely filled row is removed in a [[?ul-line-clear][line clear]], and points are awarded as 100, 300, 500, or 800 multiplied by the current level from [[?br-gravity-level]] for 1, 2, 3, or 4 cleared rows respectively.
 
@@ -296,6 +315,7 @@ Then no rows are removed and zero line-clear points are added to the score
 :KIND: BR
 :CITES: ?br-playfield-collision
 :USES: ?ul-active-piece; ?ul-playfield; ?ul-top-out
+:IDENTIFIER: BR-6
 :END:
 Rule: When the next [[?ul-active-piece][active piece]] spawns at the top center of the [[?ul-playfield][playfield]] and violates [[?br-playfield-collision]] against locked blocks, [[?ul-top-out][top-out]] occurs and the session ends.
 
@@ -314,6 +334,7 @@ Then it overlaps a locked block, top-out is recorded, and the session ends
 :KIND: UC
 :CITES: ?br-lock-clear-score from 2; ?br-gravity-level from 3; ?br-tetromino-bag from 4; ?br-top-out from 4a
 :USES: ?ul-active-piece; ?ul-playfield; ?ul-line-clear; ?ul-bag; ?ul-top-out
+:IDENTIFIER: UC-1
 :END:
 ** Primary actor
 Player
@@ -349,6 +370,7 @@ The active piece has reached a resting position or completed a hard drop.
 :CITES: ?adr-python-curses from 1; ?dd-game-state from 1; ?br-tetromino-bag from 1; ?ui-terminal-screen from 2; ?io-keyboard-controls from 3; ?br-movement-rotation from 3; ?br-playfield-collision from 3; ?br-gravity-level from 4
 :USES: ?ul-game-state; ?ul-playfield; ?ul-active-piece; ?ul-bag; ?ul-gravity-tick; ?ul-top-out
 :CALLS: ?uc-lock-and-clear
+:IDENTIFIER: UC-2
 :END:
 ** Primary actor
 Player
