@@ -1,5 +1,5 @@
 ---
-carried-out: false
+carried-out: 575fbe411779ec81464f388e4fc292bb02ad127b
 ---
 
 # Epic 1, Story 1, Task 2: GameState model and playfield collision checks
