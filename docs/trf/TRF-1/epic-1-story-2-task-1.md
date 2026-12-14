@@ -1,5 +1,5 @@
 ---
-carried-out: false
+carried-out: d6f839b
 ---
 
 # Epic 1, Story 2, Task 1: Engine initialization, movement, wall-kick rotation, pause, and restart
