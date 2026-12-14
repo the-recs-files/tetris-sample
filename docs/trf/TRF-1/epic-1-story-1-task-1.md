@@ -1,5 +1,5 @@
 ---
-carried-out: false
+carried-out: 3d45a78e9f22b1ceb77c554193c8de8691f1d3d0
 ---
 
 # Epic 1, Story 1, Task 1: Tetromino shapes, orientations, and seven-bag generator
