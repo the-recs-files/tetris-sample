@@ -24,3 +24,8 @@ Decisions not stated in a single record, inferred from combining the standing re
   - `soft_drop` awards `1` point only when the `UL-3: Active piece` (Tetris) actually descends by one row; if blocked by the floor or a locked cell, the position and score remain unchanged.
   - While `paused` is `True`, movement, rotation, and drops are no-ops; `toggle_pause` and `restart` remain active.
   - While `game_over` is `True`, movement, rotation, drops, and `toggle_pause` are no-ops; only `restart` acts.
+
+## 4. Line-clear scoring uses the level prior to incrementing cleared lines
+
+- **Records combined**: `UC-1 §2, §3: Lock active piece and clear completed lines`, `BR-4 §Rule: Gravity advances the active piece on a level-dependent interval`, `BR-5 §Rule: A piece that cannot descend locks, clears filled rows, and awards points`.
+- **Inference**: In `UC-1 §2, §3: Lock active piece and clear completed lines`, step 2 removes filled rows and adds line-clear points multiplied by the current level before step 3 updates `lines` and recalculates `level`. Therefore `lock_and_clear` multiplies `LINE_CLEAR_POINTS[cleared]` by `state.level` before recalculating `new_level = 1 + new_lines // 10`.
