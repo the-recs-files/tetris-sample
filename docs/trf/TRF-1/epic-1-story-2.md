@@ -1,0 +1,4 @@
+# Tasks for Epic 1, Story 2: Pure-logic game engine for movement, rotation, gravity, line clears, scoring, and top-out
+
+1. **Task 1 (`epic-1-story-2-task-1.md`)**: Implement session initialization (`new_game`), horizontal movement (`move_left`, `move_right`), soft drop (`soft_drop`), clockwise and counter-clockwise rotation with horizontal wall kicks (`rotate_cw`, `rotate_ccw`), pause toggle (`toggle_pause`), and restart (`restart`) in `src/tetris/engine.py`, with unit tests in `tests/test_engine_movement.py`.
+2. **Task 2 (`epic-1-story-2-task-2.md`)**: Implement piece locking, line clear, line-clear scoring, level recalculation, next-piece spawning, top-out detection (`lock_and_clear`), hard drop (`hard_drop`), gravity interval (`gravity_interval`), and gravity tick (`gravity_tick`) in `src/tetris/engine.py`, with unit tests in `tests/test_engine_rules.py`.

@@ -16,3 +16,11 @@ Decisions not stated in a single record, inferred from combining the standing re
 
 - **Records combined**: `ADR-1 §Decision, §Consequences: Build the game in Python 3 stdlib and curses with a pure-logic engine`, `BR-2 §Rule: Pieces are drawn from a shuffled seven-bag of standard tetrominoes`.
 - **Inference**: Seven-bag functions (`new_bag`, `draw_piece`) accept an optional `rng: random.Random | None = None` parameter and return fresh lists without mutating the caller's bag so `unittest` suites can verify shuffling and refilling deterministically.
+
+## 3. Input and soft-drop guards while paused, at top-out, or blocked
+
+- **Records combined**: `IO-1: Keyboard controls`, `BR-1 §Rule: A piece cannot overlap walls, floor, or locked cells`, `BR-3 §Rule: Movement shifts one cell and rotation applies wall kicks`, `UC-2 §3b1, §5a1: Play a game of Tetris`.
+- **Inference**:
+  - `soft_drop` awards `1` point only when the `UL-3: Active piece` (Tetris) actually descends by one row; if blocked by the floor or a locked cell, the position and score remain unchanged.
+  - While `paused` is `True`, movement, rotation, and drops are no-ops; `toggle_pause` and `restart` remain active.
+  - While `game_over` is `True`, movement, rotation, drops, and `toggle_pause` are no-ops; only `restart` acts.
