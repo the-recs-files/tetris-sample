@@ -1,5 +1,5 @@
 ---
-carried-out: false
+carried-out: d37f52f
 ---
 
 # Epic 2, Story 1, Task 2: Keyboard input adapter, curses game loop, and CLI entry point
