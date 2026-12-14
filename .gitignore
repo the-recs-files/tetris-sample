@@ -1,0 +1,21 @@
+.worktrees/
+/.relate*
+service/_build/
+service/deps/
+recs_db/_build/
+recs_db/deps/
+recs_db/recs-db
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+
+# Relate DB
+*.rl
+*.rl.*
+.cypherlite.lock
+.cypherlite.writer
+*.auth-token

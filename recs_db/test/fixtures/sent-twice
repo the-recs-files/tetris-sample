@@ -1,0 +1,9 @@
+#+TITLE: Renew loans for a fixed period
+#+SOURCE_RECORD: ?renew
+#+PROPOSAL: TRF-9
+
+* ?renew Renew a loan
+:PROPERTIES:
+:KIND: UC
+:SUPERSEDES: EX-3
+:END:

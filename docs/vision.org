@@ -1,0 +1,7 @@
+#+title: Vision
+
+A player launches a command-line Tetris game in a terminal and plays a complete,
+responsive session of classic falling-block Tetris—moving, rotating, and
+dropping the seven standard tetrominoes on a 10x20 playfield, clearing completed
+lines for points as gravity speeds up, until a newly spawned piece can no longer
+fit—with zero external dependencies beyond Python 3's standard library.

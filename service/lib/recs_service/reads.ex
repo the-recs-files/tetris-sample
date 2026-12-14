@@ -1,0 +1,671 @@
+defmodule RecsService.Reads do
+  alias RecsService.{EdgeMoves, Ordering, Relate, Stamp}
+
+  @end_of_time "9999-12-31T23:59:59.999999999Z"
+  @citing ~w(CITES USES CALLS IMPORTS BELONGS_TO)
+
+  defp p(opts), do: Keyword.get(opts, :as_of) || @end_of_time
+
+  defp status_of(var, as, at \\ "p") do
+    """
+    CALL (#{var}) {
+      OPTIONAL MATCH (#{var})-[:STATUS_CHANGE]->(sc:StatusChange)
+      WHERE sc.at <= datetime($#{at})
+      RETURN sc.status AS #{as}
+      ORDER BY sc.at DESC
+      LIMIT 1
+    }
+    """
+  end
+
+  defp rows(conn, cypher, params) do
+    case Relate.query(conn, cypher, params) do
+      {:ok, rows} -> rows
+      {:error, message} -> raise RuntimeError, message
+    end
+  end
+
+  @own ~w(id kind title text recorded_at former_id)
+
+  # ADR-96 §Consequences: Keep a node for each move of an edge, with what the edge named before and the text it rewrote
+  defp moves_after(conn, opts, ids) do
+    if opts[:as_of] do
+      {where, params} = if ids == :all, do: {"", %{}}, else: {" AND r.id IN $ids", %{ids: ids}}
+
+      rows(
+        conn,
+        """
+        MATCH (r:Record)-[:EDGE_MOVE]->(m:EdgeMove) WHERE m.at > datetime($p)#{where}
+        RETURN r.id AS record, m {.*, at: toString(m.at)} AS m
+        """,
+        Map.put(params, :p, p(opts))
+      )
+      |> Enum.group_by(& &1["record"], & &1["m"])
+    else
+      %{}
+    end
+  end
+
+  defp touching(conn, id, opts) do
+    if opts[:as_of] do
+      rows(
+        conn,
+        """
+        MATCH (r:Record)-[:EDGE_MOVE]->(m:EdgeMove) WHERE m.at > datetime($p) AND (m.to = $id OR m.successor = $id)
+        RETURN DISTINCT r.id AS id
+        """,
+        %{id: id, p: p(opts)}
+      )
+      |> Enum.map(& &1["id"])
+    else
+      []
+    end
+  end
+
+  defp stood(record, sections) do
+    %{text: record["text"], sections: sections, fields: record |> Map.drop(@own) |> Map.filter(fn {_, v} -> is_binary(v) end)}
+  end
+
+  defp state(conn, id) do
+    [%{"record" => record}] = rows(conn, "MATCH (r:Record {id: $id}) RETURN r {.*} AS record", %{id: id})
+
+    sections =
+      rows(
+        conn,
+        "MATCH (:Record {id: $id})-[:HAS_SECTION]->(p:Section) RETURN p.key AS key, p.text AS text ORDER BY p.order",
+        %{id: id}
+      )
+
+    stood(record, sections)
+  end
+
+  defp edges_of(conn, id, opts) do
+    rows(
+      conn,
+      """
+      MATCH (:Record {id: $id})-[:HAS_SECTION*0..1]->(src)-[e]->(t:Record)
+      WHERE type(e) IN $rels
+      #{status_of("t", "status")}
+      RETURN t.id AS to, t.title AS title, type(e) AS rel, e.sections AS sections,
+             CASE WHEN src:Section THEN src.key ELSE null END AS from, status, t.recorded_at <= datetime($p) AS visible
+      """,
+      %{id: id, p: p(opts), rels: @citing}
+    )
+  end
+
+  defp targets(conn, ids, opts) do
+    rows(
+      conn,
+      """
+      MATCH (t:Record) WHERE t.id IN $ids
+      #{status_of("t", "status")}
+      OPTIONAL MATCH (n:Record)-[:SUPERSEDES]->(t)
+      RETURN t.id AS id, t.title AS title, status, t.recorded_at <= datetime($p) AS visible,
+             [x IN collect(n.id) WHERE x IS NOT NULL] AS successors
+      """,
+      %{ids: ids, p: p(opts)}
+    )
+    |> Map.new(&{&1["id"], &1})
+  end
+
+  defp turned(conn, id, opts, moves, record) do
+    before = edges_of(conn, id, opts)
+    {edges, record} = EdgeMoves.undo(before, record, moves, p(opts))
+    changed = for {a, b} <- Enum.zip(before, edges), a["to"] != b["to"], do: b["to"]
+    found = targets(conn, Enum.uniq(changed), opts)
+
+    edges =
+      for {a, b} <- Enum.zip(before, edges) do
+        if a["to"] == b["to"] do
+          b
+        else
+          case found[b["to"]] do
+            nil -> Map.merge(b, %{"title" => nil, "status" => nil, "visible" => false})
+            t -> Map.merge(b, Map.take(t, ["title", "status", "visible"]))
+          end
+        end
+      end
+
+    {for(e <- edges, e["visible"], do: Map.delete(e, "visible")), record}
+  end
+
+  defp edge_order(edges),
+    do: Enum.sort_by(edges, &{is_nil(&1["from"]), &1["from"], Ordering.key(&1["to"])})
+
+  # ADR-111 §Consequences: Migrate the records once: renumber each record, rewrite its citations as edges in double brackets and bring them into the categories each category points to in place, and write a node for each past proposal at its own versions
+  def resolve(conn, id) do
+    case rows(conn, "MATCH (r:Record) WHERE r.id = $id OR r.former_id = $id RETURN r.id AS id", %{id: id}) do
+      [%{"id" => ^id}] -> {id, nil}
+      [%{"id" => new}] -> {new, id}
+      _ -> {id, nil}
+    end
+  end
+
+  def show(conn, id, opts \\ []) do
+    params = %{id: id, p: p(opts), rels: @citing}
+
+    case rows(
+           conn,
+           """
+           MATCH (r:Record {id: $id}) WHERE r.recorded_at <= datetime($p)
+           #{status_of("r", "status")}
+           RETURN r {.*, recorded_at: toString(r.recorded_at)} AS record, status
+           """,
+           params
+         ) do
+      [] ->
+        :not_found
+
+      [%{"record" => record, "status" => status}] ->
+        record = Map.update!(record, "recorded_at", &Stamp.nine/1)
+
+        history =
+          rows(
+            conn,
+            """
+            MATCH (:Record {id: $id})-[:STATUS_CHANGE]->(s:StatusChange) WHERE s.at <= datetime($p)
+            RETURN s.status AS status, toString(s.at) AS at, s.reason AS reason ORDER BY s.at
+            """,
+            params
+          )
+          |> Enum.map(&Map.update!(&1, "at", fn at -> Stamp.nine(at) end))
+
+        sections =
+          rows(
+            conn,
+            """
+            MATCH (:Record {id: $id})-[:HAS_SECTION]->(p:Section)
+            OPTIONAL MATCH (p)-[:HELD_BY]->(s:Stakeholder)
+            RETURN p.kind AS kind, p.key AS key, p.text AS text, s.name AS stakeholder ORDER BY p.order
+            """,
+            params
+          )
+
+        {record, sections, edges} =
+          case moves_after(conn, opts, [id]) do
+            moves when moves == %{} ->
+              {record, sections, current_cites(conn, id, opts)}
+
+            %{^id => moves} ->
+              {edges, back} = turned(conn, id, opts, moves, stood(record, sections))
+
+              {record |> Map.merge(back.fields) |> Map.put("text", back.text),
+               Enum.zip_with(sections, back.sections, &Map.put(&1, "text", &2["text"])), edge_order(edges)}
+          end
+
+        shown = %{
+          record: record,
+          status: status,
+          history: history,
+          sections: sections,
+          cites: edges,
+          supersedes: supersedes(conn, id, opts)
+        }
+
+        if opts[:as_of] do
+          {:ok, shown}
+        else
+          {:ok, Map.put(shown, :proposals, proposals(conn, id))}
+        end
+    end
+  end
+
+  # ADR-107 §Consequences: Hold each proposal as a node that links the records it proposes and the accepted records it would retire
+  defp proposals(conn, id) do
+    rows(
+      conn,
+      """
+      MATCH (q:Proposal)-[e:PROPOSES|RETIRES]->(:Record {id: $id})
+      CALL (q) {
+        OPTIONAL MATCH (q)-[:STATUS_CHANGE]->(s:StatusChange)
+        RETURN s.status AS status ORDER BY s.at DESC LIMIT 1
+      }
+      RETURN q.id AS id, q.title AS title, type(e) AS rel, status
+      ORDER BY #{Ordering.cypher("q.id")}
+      """,
+      %{id: id}
+    )
+  end
+
+  def cites(conn, id, opts \\ []) do
+    case moves_after(conn, opts, [id]) do
+      %{^id => moves} -> conn |> turned(id, opts, moves, state(conn, id)) |> elem(0) |> edge_order()
+      _ -> current_cites(conn, id, opts)
+    end
+  end
+
+  defp current_cites(conn, id, opts) do
+    rows(
+      conn,
+      """
+      MATCH (r:Record {id: $id})-[:HAS_SECTION*0..1]->(src)-[e]->(t:Record)
+      WHERE type(e) IN $rels AND t.recorded_at <= datetime($p)
+      #{status_of("t", "status")}
+      RETURN t.id AS to, t.title AS title, type(e) AS rel, e.sections AS sections,
+             CASE WHEN src:Section THEN src.key ELSE null END AS from, status
+      ORDER BY from, #{Ordering.cypher("to")}
+      """,
+      %{id: id, p: p(opts), rels: @citing}
+    )
+  end
+
+  defp supersedes(conn, id, opts) do
+    rows(
+      conn,
+      """
+      MATCH (:Record {id: $id})-[:SUPERSEDES]->(o:Record)
+      RETURN o.id AS id, o.title AS title ORDER BY #{Ordering.cypher("o.id")}
+      """,
+      %{id: id, p: p(opts)}
+    )
+  end
+
+  def projection(conn, kind, opts \\ []) do
+    wanted = if Keyword.get(opts, :proposed, false), do: "Proposed", else: "Accepted"
+
+    rows(
+      conn,
+      """
+      MATCH (r:Record {kind: $kind}) WHERE r.recorded_at <= datetime($p)
+      #{status_of("r", "status")}
+      WITH r, status WHERE status = $wanted
+      RETURN r.id AS id, r.title AS title ORDER BY #{Ordering.cypher("r.id")}
+      """,
+      %{kind: kind, p: p(opts), wanted: wanted}
+    )
+  end
+
+  # UI-109: The reply that names each record standing at one version and not the other
+  def since(conn, since, opts \\ []) do
+    later = Keyword.get(opts, :as_of) || latest(conn)
+
+    # ADR-151 §Consequences: Pass each version as a string, to the nanosecond
+    [%{"version" => version, "since" => since, "earlier" => earlier}] =
+      rows(
+        conn,
+        "RETURN toString(datetime($later)) AS version, toString(datetime($since)) AS since, datetime($later) < datetime($since) AS earlier",
+        %{later: later, since: since}
+      )
+
+    version = Stamp.nine(version)
+    since = Stamp.nine(since)
+
+    if earlier do
+      {:earlier, %{version: version, since: since}}
+    else
+      records =
+        rows(
+          conn,
+          """
+          MATCH (r:Record) WHERE r.recorded_at <= datetime($p)
+          #{status_of("r", "after")}
+          #{status_of("r", "before", "since")}
+          WITH r, coalesce(before, '') = 'Accepted' AS stood, coalesce(after, '') = 'Accepted' AS stands
+          WHERE stood <> stands
+          RETURN r.id AS id, r.title AS title, stands
+          ORDER BY #{Ordering.cypher("r.id")}
+          """,
+          %{p: version, since: since}
+        )
+
+      {:ok, %{version: version, since: since, records: records}}
+    end
+  end
+
+  # ADR-197 §Consequences: Write each record change under a version of its own
+  # ADR-157 §Decision: Take each record change's version from Relate's clock
+  defp latest(conn) do
+    [%{"last" => last}] = rows(conn, "MATCH (k:Clock {id: 'recs'}) RETURN toString(k.last) AS last", %{})
+    last
+  end
+
+  def cited_by(conn, id, opts \\ []),
+    do: citing(conn, id, Keyword.get(opts, :rels, @citing), opts)
+
+  def uses(conn, id, opts \\ []), do: citing(conn, id, ["USES"], opts)
+
+  defp citing(conn, id, rels, opts) do
+    moved = touching(conn, id, opts)
+
+    (current_citing(conn, id, rels, opts, moved) ++ stood_citing(conn, id, rels, opts, moved))
+    |> Enum.sort_by(&{Ordering.key(&1["from"]), is_nil(&1["section"]), &1["section"]})
+    |> standing(opts, "status")
+  end
+
+  defp stood_citing(_conn, _id, _rels, _opts, []), do: []
+
+  defp stood_citing(conn, id, rels, opts, moved) do
+    moves = moves_after(conn, opts, moved)
+
+    for r <- moved,
+        [head] <- [rows(conn, "MATCH (r:Record {id: $r}) WHERE r.recorded_at <= datetime($p)\n#{status_of("r", "status")}RETURN r.title AS title, r.kind AS kind, status", %{r: r, p: p(opts)})],
+        {edge, _} <- [turned(conn, r, opts, moves[r], state(conn, r))],
+        e <- edge,
+        e["to"] == id and e["rel"] in rels do
+      %{"from" => r, "title" => head["title"], "kind" => head["kind"], "rel" => e["rel"], "sections" => e["sections"], "section" => e["from"], "status" => head["status"]}
+    end
+  end
+
+  defp current_citing(conn, id, rels, opts, moved) do
+    rows(
+      conn,
+      """
+      MATCH (r:Record)-[:HAS_SECTION*0..1]->(src)-[e]->(:Record {id: $id})
+      WHERE type(e) IN $rels AND r.recorded_at <= datetime($p) AND NOT r.id IN $moved
+      #{status_of("r", "status")}
+      RETURN r.id AS from, r.title AS title, r.kind AS kind, type(e) AS rel, e.sections AS sections,
+             CASE WHEN src:Section THEN src.key ELSE null END AS section, status
+      ORDER BY #{Ordering.cypher("from")}, section
+      """,
+      %{id: id, p: p(opts), rels: rels, moved: moved}
+    )
+  end
+
+  defp standing(rows, opts, key) do
+    if Keyword.get(opts, :all, false), do: rows, else: Enum.filter(rows, &(&1[key] == "Accepted"))
+  end
+
+  def search(conn, query, opts \\ []) do
+    params = %{q: query, p: p(opts)}
+
+    records =
+      rows(
+        conn,
+        """
+        CALL db.index.fulltext.queryNodes('recordSearch', $q) YIELD node, score
+        WITH node AS r, score WHERE r.recorded_at <= datetime($p)
+        #{status_of("r", "status")}
+        RETURN r.id AS id, r.title AS title, r.kind AS kind, status, score, null AS section
+        """,
+        params
+      )
+
+    section_hits =
+      rows(
+        conn,
+        """
+        CALL db.index.fulltext.queryNodes('sectionSearch', $q) YIELD node, score
+        MATCH (r:Record)-[:HAS_SECTION]->(node) WHERE r.recorded_at <= datetime($p)
+        #{status_of("r", "status")}
+        RETURN r.id AS id, r.title AS title, r.kind AS kind, status, score, node.key AS section
+        """,
+        params
+      )
+
+    former =
+      rows(
+        conn,
+        """
+        MATCH (r:Record {former_id: $q}) WHERE r.recorded_at <= datetime($p)
+        #{status_of("r", "status")}
+        RETURN r.id AS id, r.title AS title, r.kind AS kind, status, 1.0e9 AS score, null AS section
+        """,
+        params
+      )
+
+    (former ++ records ++ section_hits)
+    |> standing(opts, "status")
+    |> Enum.group_by(& &1["id"])
+    |> Enum.map(fn {_, hits} ->
+      best = Enum.max_by(hits, & &1["score"])
+
+      Map.put(
+        best,
+        "sections",
+        hits |> Enum.map(& &1["section"]) |> Enum.reject(&is_nil/1) |> Enum.uniq()
+      )
+      |> Map.delete("section")
+    end)
+    |> Enum.sort_by(&{-&1["score"], Ordering.key(&1["id"])})
+    |> Enum.take(Keyword.get(opts, :limit, 20))
+  end
+
+  def lineage(conn, id, opts \\ []) do
+    params = %{id: id, p: p(opts)}
+
+    predecessors =
+      rows(
+        conn,
+        """
+        MATCH path = (:Record {id: $id})-[:SUPERSEDES*1..]->(o:Record)
+        WITH o, min(length(path)) AS depth
+        #{status_of("o", "status")}
+        RETURN o.id AS id, o.title AS title, status, depth ORDER BY depth, #{Ordering.cypher("id")}
+        """,
+        params
+      )
+
+    successors =
+      rows(
+        conn,
+        """
+        MATCH path = (n:Record)-[:SUPERSEDES*1..]->(:Record {id: $id})
+        WHERE n.recorded_at <= datetime($p)
+        WITH n, min(length(path)) AS depth
+        #{status_of("n", "status")}
+        RETURN n.id AS id, n.title AS title, status, depth ORDER BY depth, #{Ordering.cypher("id")}
+        """,
+        params
+      )
+
+    %{predecessors: predecessors, successors: successors}
+  end
+
+  def check_citations(conn, opts \\ []) do
+    moves = moves_after(conn, opts, :all)
+
+    (stale_edges(conn, opts, Map.keys(moves)) ++ stood_stale(conn, opts, moves))
+    |> Enum.sort_by(&{Ordering.key(&1["from"]), is_nil(&1["section"]), &1["section"], Ordering.key(&1["to"])})
+  end
+
+  defp stood_stale(conn, opts, moves) do
+    for {r, held} <- moves,
+        [head] <- [rows(conn, "MATCH (r:Record {id: $r}) WHERE r.recorded_at <= datetime($p)\n#{status_of("r", "status")}RETURN r.title AS title, status", %{r: r, p: p(opts)})],
+        head["status"] == "Accepted",
+        {edges, _} <- [turned(conn, r, opts, held, state(conn, r))],
+        e <- edges,
+        e["status"] not in [nil, "Accepted"] do
+      %{
+        "from" => r,
+        "title" => head["title"],
+        "section" => e["from"],
+        "rel" => e["rel"],
+        "sections" => e["sections"],
+        "to" => e["to"],
+        "to_title" => e["title"],
+        "status" => e["status"],
+        "successors" => successors(conn, e["to"])
+      }
+    end
+  end
+
+  defp successors(conn, id) do
+    rows(conn, "MATCH (n:Record)-[:SUPERSEDES]->(:Record {id: $id}) RETURN n.id AS id", %{id: id})
+    |> Enum.map(& &1["id"])
+    |> Enum.sort_by(&Ordering.key/1)
+  end
+
+  defp stale_edges(conn, opts, skip) do
+    rows(
+      conn,
+      """
+      MATCH (r:Record)-[:HAS_SECTION*0..1]->(src)-[e]->(t:Record)
+      WHERE type(e) IN $rels AND r.recorded_at <= datetime($p) AND NOT r.id IN $skip
+      #{status_of("r", "citing_status")}
+      WITH r, src, e, t, citing_status WHERE citing_status = 'Accepted'
+      #{status_of("t", "status")}
+      WITH r, src, e, t, status WHERE status <> 'Accepted'
+      OPTIONAL MATCH (n:Record)-[:SUPERSEDES]->(t)
+      WITH r, src, e, t, status, n ORDER BY #{Ordering.cypher("n.id")}
+      RETURN r.id AS from, r.title AS title, CASE WHEN src:Section THEN src.key ELSE null END AS section,
+             type(e) AS rel, e.sections AS sections, t.id AS to, t.title AS to_title, status,
+             [x IN collect(n.id) WHERE x IS NOT NULL] AS successors
+      ORDER BY #{Ordering.cypher("from")}, section, #{Ordering.cypher("to")}
+      """,
+      %{p: p(opts), rels: @citing, skip: skip}
+    )
+  end
+
+  def context(conn, id, opts \\ []) do
+    with {:ok, shown} <- show(conn, id, opts) do
+      cited =
+        shown.cites
+        |> Enum.group_by(& &1["to"])
+        |> Enum.map(fn {to, edges} ->
+          {:ok, target} = show(conn, to, opts)
+          wanted = edges |> Enum.flat_map(&(&1["sections"] || [])) |> MapSet.new()
+
+          %{
+            "id" => to,
+            "title" => target.record["title"],
+            "kind" => target.record["kind"],
+            "status" => target.status,
+            "text" => target.record["text"],
+            "cites" => target.cites,
+            "cited_from" => Enum.map(edges, &Map.take(&1, ["from", "rel", "sections"])),
+            "sections" => Enum.filter(target.sections, &MapSet.member?(wanted, &1["key"])),
+            "uses" =>
+              for(
+                c <- target.cites,
+                c["rel"] == "USES",
+                do: %{"id" => c["to"], "title" => c["title"]}
+              )
+          }
+        end)
+        |> Enum.sort_by(&Ordering.key(&1["id"]))
+
+      {:ok, %{record: shown.record, status: shown.status, sections: shown.sections, cited: cited}}
+    end
+  end
+
+  # UC-109 §6, §6a: Agree to a proposal
+  def attention(conn, proposal) do
+    withdrawn =
+      rows(
+        conn,
+        """
+        MATCH (:Proposal {id: $id})-[:STATUS_CHANGE]->(a:StatusChange {status: 'Accepted'})
+        MATCH (o:Record)-[:STATUS_CHANGE]->(s:StatusChange)
+        WHERE s.at = a.at AND s.status IN ['Superseded', 'Retired']
+        RETURN o.id AS id, o.title AS title, s.status AS status
+        ORDER BY #{Ordering.cypher("id")}
+        """,
+        %{id: proposal}
+      )
+
+    withdrawn
+    |> Enum.map(fn o ->
+      records =
+        cited_by(conn, o["id"])
+        |> Enum.map(&%{"id" => &1["from"], "title" => &1["title"], "rel" => &1["rel"], "section" => &1["section"]})
+
+      proposals =
+        rows(
+          conn,
+          """
+          MATCH (q:Proposal)
+          CALL (q) { OPTIONAL MATCH (q)-[:STATUS_CHANGE]->(s:StatusChange) RETURN count(s) AS closed }
+          WITH q WHERE closed = 0
+          OPTIONAL MATCH (q)-[ret:RETIRES]->(:Record {id: $id})
+          OPTIONAL MATCH (q)-[:PROPOSES]->(:Record)-[:HAS_SECTION*0..1]->()-[e]->(:Record {id: $id})
+          WHERE type(e) IN $rels OR type(e) = 'SUPERSEDES'
+          WITH q, count(ret) + count(e) AS links WHERE links > 0
+          RETURN q.id AS id, q.title AS title
+          ORDER BY #{Ordering.cypher("q.id")}
+          """,
+          %{id: o["id"], rels: @citing}
+        )
+
+      Map.merge(o, %{"records" => records, "proposals" => proposals})
+    end)
+    |> Enum.reject(&(&1["records"] == [] and &1["proposals"] == []))
+  end
+
+  # ADR-107 §Consequences: Hold each proposal as a node that links the records it proposes and the accepted records it would retire
+  def proposals(conn) do
+    rows(
+      conn,
+      """
+      MATCH (p:Proposal)
+      CALL (p) { OPTIONAL MATCH (p)-[:STATUS_CHANGE]->(s:StatusChange) RETURN count(s) AS closed }
+      WITH p WHERE closed = 0
+      OPTIONAL MATCH (p)-[:PROPOSES]->(r:Record)
+      #{status_of("r", "rs")}
+      WITH p, count(CASE WHEN rs = 'Proposed' THEN r END) AS records
+      OPTIONAL MATCH (p)-[:RETIRES]->(o:Record)
+      WITH p, records, count(o) AS retires
+      CALL (p) { OPTIONAL MATCH (p)-[:MOVES]->(m:EdgeMove) RETURN count(m) AS moves }
+      OPTIONAL MATCH (s:Record {id: p.source})
+      RETURN p.id AS id, p.title AS title, p.source AS source, s.title AS source_title, records, retires, moves
+      ORDER BY #{Ordering.cypher("p.id")}
+      """,
+      %{p: @end_of_time}
+    )
+  end
+
+  # ADR-107 §Consequences: Hold each proposal as a node that links the records it proposes and the accepted records it would retire
+  def proposal(conn, id, opts \\ []) do
+    case rows(conn, "MATCH (p:Proposal {id: $id}) RETURN p.id AS id, p.title AS title, toString(p.recorded_at) AS recorded_at", %{id: id}) do
+      [] ->
+        :not_found
+
+      [p] ->
+        history =
+          rows(conn, "MATCH (:Proposal {id: $id})-[:STATUS_CHANGE]->(s) RETURN s.status AS status, toString(s.at) AS at ORDER BY s.at", %{id: id})
+          |> Enum.map(&Map.update!(&1, "at", fn at -> Stamp.nine(at) end))
+
+        records =
+          rows(
+            conn,
+            """
+            MATCH (:Proposal {id: $id})-[:PROPOSES]->(r:Record)
+            #{status_of("r", "status")}
+            RETURN r.id AS id, r.title AS title, r.kind AS kind, status
+            ORDER BY #{Ordering.cypher("id")}
+            """,
+            %{id: id, p: @end_of_time}
+          )
+
+        records =
+          if Keyword.get(opts, :text, false),
+            do: Enum.map(records, fn r -> {:ok, s} = show(conn, r["id"]); Map.merge(r, %{"text" => s.record["text"], "sections" => s.sections, "cites" => s.cites}) end),
+            else: records
+
+        retires =
+          rows(conn, "MATCH (:Proposal {id: $id})-[e:RETIRES]->(o:Record) RETURN o.id AS id, o.title AS title, e.reason AS reason ORDER BY #{Ordering.cypher("id")}", %{id: id})
+
+        # UI-37: The reply that shows a proposal
+        moves =
+          rows(
+            conn,
+            """
+            MATCH (:Proposal {id: $id})-[h:MOVES]->(m:EdgeMove)
+            MATCH (r:Record {id: m.record})
+            MATCH (t:Record {id: m.to})
+            MATCH (s:Record {id: m.successor})
+            RETURN m.record AS record, r.title AS title, m.rel AS rel, m.from AS from, m.to AS to, t.title AS to_title,
+                   m.edge_sections AS edge_sections, m.successor AS successor, s.title AS successor_title, m.sections AS sections
+            ORDER BY h.order
+            """,
+            %{id: id}
+          )
+
+        last = List.last(history)
+
+        {:ok,
+         p
+         |> Map.update!("recorded_at", &Stamp.nine/1)
+         |> Map.merge(%{"status" => last && last["status"], "history" => history, "records" => records, "retires" => retires, "moves" => moves})}
+    end
+  end
+
+  def read(conn, cypher, params \\ %{}) do
+    case Relate.transaction(conn, fn tx ->
+           Relate.rollback(tx, {:rows, Relate.query!(tx, cypher, params)})
+         end) do
+      {:error, {:rows, rows}} -> {:ok, rows}
+      {:error, {:relate, message}} -> {:error, message}
+      {:error, other} -> {:error, inspect(other)}
+    end
+  end
+end

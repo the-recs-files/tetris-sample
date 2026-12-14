@@ -1,0 +1,152 @@
+defmodule RecsService.RelateProcess do
+  use GenServer, shutdown: 12_000
+  require Logger
+
+  alias RecsService.{Relate, Schema}
+
+  def start_link(opts) do
+    case Keyword.get(opts, :name, __MODULE__) do
+      nil -> GenServer.start_link(__MODULE__, opts)
+      name -> GenServer.start_link(__MODULE__, opts, name: name)
+    end
+  end
+
+  def os_pid(server), do: GenServer.call(server, :os_pid)
+
+  def with_store(store, fun) do
+    trapping = Process.flag(:trap_exit, true)
+    port = free_port()
+
+    try do
+      case start_link(bin: RecsService.Config.relate_bin(), store: store, port: port, name: nil) do
+        {:ok, relate} -> {:ok, with_connection(relate, port, fun)}
+        {:error, {:relate_serve_did_not_start, output}} -> {:error, not_started(store, output)}
+        {:error, other} -> {:error, "relate serve did not start: #{inspect(other)}"}
+      end
+    after
+      Process.flag(:trap_exit, trapping)
+    end
+  end
+
+  defp with_connection(relate, port, fun) do
+    try do
+      %{start: {m, f, a}} = Relate.child_spec(address: "bolt://127.0.0.1:#{port}", name: nil)
+      {:ok, conn} = apply(m, f, a)
+
+      try do
+        :ok = Schema.ensure(conn)
+        fun.(conn)
+      after
+        GenServer.stop(conn)
+      end
+    after
+      GenServer.stop(relate)
+    end
+  end
+
+  defp not_started(store, output) do
+    if output =~ ~r/storage locked/i,
+      do: "#{store}: storage locked; a running service holds it, stop it first",
+      else: "relate serve did not start: #{output}"
+  end
+
+  defp free_port do
+    {:ok, socket} = :gen_tcp.listen(0, [:binary, active: false, reuseaddr: true])
+    {:ok, port} = :inet.port(socket)
+    :gen_tcp.close(socket)
+    port
+  end
+
+  @impl true
+  def init(opts) do
+    Process.flag(:trap_exit, true)
+    bin = Keyword.fetch!(opts, :bin)
+    store = Keyword.fetch!(opts, :store)
+    port = Keyword.fetch!(opts, :port)
+    File.mkdir_p!(Path.dirname(store))
+
+    unless File.exists?(bin), do: raise(ArgumentError, "relate binary not found: #{bin}")
+
+    os_port =
+      Port.open({:spawn_executable, bin}, [
+        :binary,
+        :exit_status,
+        :stderr_to_stdout,
+        args: ["serve", "--database", store, "--bolt", Integer.to_string(port), "--auth", "none"]
+      ])
+
+    {:os_pid, os_pid} = Port.info(os_port, :os_pid)
+    state = %{port: os_port, os_pid: os_pid, output: ""}
+
+    case await_listening(state, Keyword.get(opts, :tries, 100)) do
+      {:ok, state} ->
+        {:ok, state}
+
+      {:error, state} ->
+        stop_os_process(state)
+        {:stop, {:relate_serve_did_not_start, state.output}}
+    end
+  end
+
+  defp await_listening(state, 0), do: {:error, state}
+
+  defp await_listening(state, tries) do
+    receive do
+      {port, {:data, data}} when port == state.port ->
+        await_listening(%{state | output: state.output <> data}, tries)
+
+      {port, {:exit_status, _}} when port == state.port ->
+        {:error, %{state | port: nil}}
+    after
+      0 ->
+        # docs/knowledge-base/relate-serve-opens-its-bolt-port-before-its-store-and-releases-the-store-lock-only-when-its-os-process-exits.org: A connection to the Bolt port is no sign that the store is open
+        if state.output =~ "serve: Bolt listening on" do
+          {:ok, state}
+        else
+          Process.sleep(50)
+          await_listening(state, tries - 1)
+        end
+    end
+  end
+
+  @impl true
+  def handle_call(:os_pid, _from, state), do: {:reply, state.os_pid, state}
+
+  @impl true
+  def handle_info({port, {:data, data}}, %{port: port} = state) do
+    Logger.debug("relate serve: " <> data)
+    {:noreply, state}
+  end
+
+  def handle_info({port, {:exit_status, status}}, %{port: port} = state) do
+    {:stop, {:relate_serve_exited, status, state.output}, %{state | port: nil}}
+  end
+
+  def handle_info(_, state), do: {:noreply, state}
+
+  @impl true
+  def terminate(_reason, state) do
+    stop_os_process(state)
+    :ok
+  end
+
+  defp stop_os_process(%{port: nil}), do: :ok
+
+  defp stop_os_process(%{port: port, os_pid: os_pid}) do
+    # docs/knowledge-base/relate-serve-opens-its-bolt-port-before-its-store-and-releases-the-store-lock-only-when-its-os-process-exits.org: The store lock outlives SIGTERM by the time the process takes to exit
+    System.cmd("kill", ["-TERM", Integer.to_string(os_pid)], stderr_to_stdout: true)
+
+    receive do
+      {^port, {:exit_status, _}} -> :ok
+    after
+      5_000 ->
+        System.cmd("kill", ["-KILL", Integer.to_string(os_pid)], stderr_to_stdout: true)
+
+        receive do
+          {^port, {:exit_status, _}} -> :ok
+        after
+          5_000 -> :ok
+        end
+    end
+  end
+end

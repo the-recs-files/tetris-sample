@@ -1,0 +1,415 @@
+defmodule RecsDb.ProposalFile do
+  alias RecsDb.RecordInFile
+
+  # IO-79: A proposal file holds the proposal's title, its source record, each record it proposes under a handle, each retirement with its reason, and each edge it moves
+  def read(path) do
+    with {:ok, lines} <- lines(path),
+         {:ok, preamble, chunks} <- RecordInFile.split(lines, path) do
+      kept = keywords(preamble, ~w(TITLE SOURCE_RECORD PROPOSAL))
+      {items, item_faults} = items(chunks, :propose)
+
+      outlines = outlines(chunks)
+
+      faults =
+        file_faults(kept) ++
+          errors([source_record(elem(kept, 0), items, outlines)]) ++
+          item_faults ++
+          List.wrap(RecordInFile.handle_fault(outlines)) ++ moves_to_fault(items, outlines, :propose)
+
+      case Enum.min_by(faults, &elem(&1, 0), fn -> nil end) do
+        nil ->
+          %{"TITLE" => %{value: title}} = elem(kept, 0)
+          %{"SOURCE_RECORD" => %{value: source}} = elem(kept, 0)
+          {:ok, read_of(%{"op" => "propose", "title" => title, "source" => source}, items)}
+
+        {line, message} ->
+          {:error, "#{path}:#{line}: #{message}"}
+      end
+    end
+  end
+
+  # IO-78: A revision file names its proposal and holds only the records, retirements and moves of edges it replaces, adds or removes
+  def read_revision(path) do
+    with {:ok, lines} <- lines(path),
+         {:ok, preamble, chunks} <- RecordInFile.split(lines, path) do
+      {kept, keyword_faults} = keywords(preamble, ~w(REVISES TITLE))
+      {items, item_faults} = items(chunks, :revise)
+      outlines = outlines(chunks)
+
+      faults =
+        keyword_faults ++
+          errors([revises(kept)]) ++
+          item_faults ++
+          named_twice(items) ++
+          added_with_identifier(items) ++
+          List.wrap(RecordInFile.handle_fault(outlines)) ++ moves_to_fault(items, outlines, :revise)
+
+      case Enum.min_by(faults, &elem(&1, 0), fn -> nil end) do
+        nil ->
+          {:ok, %{value: revises}} = revises(kept)
+
+          base =
+            case kept["TITLE"] do
+              %{value: t} when t != "" -> %{"op" => "revise", "proposal" => revises, "title" => t}
+              _ -> %{"op" => "revise", "proposal" => revises}
+            end
+
+          read = read_of(base, items)
+          {:ok, put_in(read, [:payload, "remove"], for({:remove, r} <- items, do: r.id))}
+
+        {line, message} ->
+          {:error, "#{path}:#{line}: #{message}"}
+      end
+    end
+  end
+
+  defp outlines(chunks),
+    do: for(c <- chunks, not retirement?(c), not move?(c), not removal?(c), do: RecordInFile.outline(c))
+
+  defp revises(%{"REVISES" => %{value: p, line: line} = kept}) when p != "" do
+    if RecordInFile.identifier?(p),
+      do: {:ok, kept},
+      else: {:error, {line, "#{p} is no identifier"}}
+  end
+
+  defp revises(_), do: {:error, {1, "this file has no #+REVISES"}}
+
+  defp named_twice(items) do
+    items
+    |> Enum.flat_map(fn
+      {:record, r} -> if r["id"], do: [{r["id"], r.line}], else: []
+      {_, r} -> [{r.id, r.line}]
+    end)
+    |> Enum.reduce({MapSet.new(), []}, fn {id, line}, {seen, faults} ->
+      if MapSet.member?(seen, id),
+        do: {seen, faults ++ [{line, "#{id} is named twice in this file"}]},
+        else: {MapSet.put(seen, id), faults}
+    end)
+    |> elem(1)
+  end
+
+  defp added_with_identifier(items),
+    do:
+      for(
+        {:record, r} <- items,
+        r["handle"],
+        r.identifier,
+        do: {Enum.find_value(r.edges, &(&1.name == "IDENTIFIER" && &1.line)), "#{r.name} carries an identifier already"}
+      )
+
+  defp file_faults({kept, faults}),
+    do: faults ++ errors([not_sent(kept), title(kept)])
+
+  defp errors(results), do: for({:error, fault} <- results, do: fault)
+
+  defp retirement?(%{heading: "* Retire " <> _}), do: true
+  defp retirement?(_), do: false
+
+  defp move?(%{heading: "* Move " <> _}), do: true
+  defp move?(_), do: false
+
+  defp removal?(%{heading: "* Remove " <> _}), do: true
+  defp removal?(_), do: false
+
+  defp lines(path) do
+    case File.read(path) do
+      {:ok, contents} -> {:ok, String.split(contents, "\n")}
+      {:error, reason} -> {:error, "cannot read #{path}: #{:file.format_error(reason)}"}
+    end
+  end
+
+  defp keywords(preamble, allowed) do
+    Enum.reduce(preamble, {%{}, []}, fn {line, i}, {acc, faults} ->
+      case Regex.run(~r/^#\+([A-Za-z_]+):\s?(.*)$/, line) do
+        [_, name, value] ->
+          name = String.upcase(name)
+
+          if name in allowed,
+            do: {Map.put(acc, name, %{value: String.trim(value), line: i + 1}), faults},
+            else: {acc, faults ++ [{i + 1, "#{name} is no keyword this file reads"}]}
+
+        nil ->
+          if String.trim(line) == "",
+            do: {acc, faults},
+            else: {acc, faults ++ [{i + 1, "this line is no keyword"}]}
+      end
+    end)
+  end
+
+  defp not_sent(%{"PROPOSAL" => %{value: p, line: line}}),
+    do:
+      {:error,
+       {line, "this file was sent already, as #{p}; a change to #{p} goes in a revision file"}}
+
+  defp not_sent(_), do: :ok
+
+  defp source_record(%{"SOURCE_RECORD" => %{value: s, line: line}}, items, outlines) when s != "" do
+    handles = for r <- outlines, r["handle"], do: r["handle"]
+    retired = for {:retire, r} <- items, do: r.id
+
+    if s in handles or s in retired,
+      do: :ok,
+      else: {:error, {line, "#{s} is the handle of no record of this file, and the identifier of none it retires"}}
+  end
+
+  defp source_record(_, _items, _outlines), do: {:error, {1, "this file has no #+SOURCE_RECORD"}}
+
+  defp title(%{"TITLE" => %{value: t}}) when t != "", do: {:ok, t}
+  defp title(_), do: {:error, {1, "this file has no #+TITLE"}}
+
+  defp items(chunks, op) do
+    results = Enum.map(chunks, &item(&1, op))
+    {for({:ok, item} <- results, do: item), errors(results)}
+  end
+
+  defp item(%{heading: "* Remove " <> rest, at: at, lines: lines}, :revise) do
+    [id | _] = String.split(rest, " ", parts: 2)
+
+    text = Enum.find(lines, fn {l, _} -> String.trim(l) != "" end)
+
+    cond do
+      not RecordInFile.identifier?(id) -> {:error, {at + 1, "#{id} is no identifier"}}
+      text == nil -> {:ok, {:remove, %{id: id, name: id, line: at + 1}}}
+      true -> {:error, {elem(text, 1) + 1, "a removal has no text under it"}}
+    end
+  end
+
+  defp item(%{heading: "* Retire " <> rest} = c, _op), do: retirement(c, rest)
+
+  defp item(%{heading: "* Move " <> rest} = c, _op), do: move(c, rest)
+
+  defp item(c, op) do
+    with {:ok, r} <- RecordInFile.read_fault(c) do
+      if op == :propose and not RecordInFile.handle?(r.name),
+        do: {:error, {r.line, "a record of a proposal file is headed by a handle"}},
+        else: {:ok, {:record, r}}
+    end
+  end
+
+  defp retirement(%{at: at, lines: lines}, rest) do
+    [id | title] = String.split(rest, " ", parts: 2)
+
+    reason =
+      lines
+      |> Enum.map(&elem(&1, 0))
+      |> Enum.reverse()
+      |> Enum.drop_while(&(String.trim(&1) == ""))
+      |> Enum.reverse()
+
+    if reason == [],
+      do: {:error, {at + 1, "the retirement of #{id} gives no reason"}},
+      else:
+        {:ok,
+         {:retire,
+          %{
+            id: id,
+            name: id,
+            title: List.first(title, ""),
+            reason: Enum.join(reason, "\n") <> "\n",
+            line: at + 1
+          }}}
+  end
+
+  @moved ~w(BELONGS_TO CITES USES CALLS IMPORTS)
+
+  # IO-79: A proposal file holds the proposal's title, its source record, each record it proposes under a handle, each retirement with its reason, and each edge it moves
+  defp move(%{at: at, lines: lines}, rest) do
+    [id | title] = String.split(rest, " ", parts: 2)
+
+    lines
+    |> Enum.drop_while(fn {l, _} -> String.upcase(l) != ":PROPERTIES:" end)
+    |> Enum.drop(1)
+    |> Enum.take_while(fn {l, _} -> String.upcase(l) != ":END:" end)
+    |> Enum.reduce_while({:ok, []}, fn {line, i}, {:ok, acc} ->
+      with [_, name, value] <- Regex.run(~r/^:([A-Za-z_]+):\s(.*)$/, line),
+           rel = String.upcase(name),
+           true <- rel in @moved || {:not_moved, rel},
+           {:ok, moves} <- moved(value, id, rel) do
+        {:cont, {:ok, acc ++ Enum.map(moves, &Map.put(&1, :line, i + 1))}}
+      else
+        {:not_moved, rel} -> {:halt, {:error, {i + 1, "#{rel} is no edge a move moves"}}}
+        _ -> {:halt, {:error, {i + 1, "this line is no move of an edge"}}}
+      end
+    end)
+    |> case do
+      {:ok, []} ->
+        {:error, {at + 1, "the move of #{id} gives no edge"}}
+
+      {:ok, moves} ->
+        {:ok,
+         {:move, %{id: id, name: id, title: List.first(title, ""), line: at + 1, moves: moves}}}
+
+      error ->
+        error
+    end
+  end
+
+  defp moved(value, record, rel) do
+    value
+    |> String.split("; ")
+    |> Enum.reduce_while({:ok, []}, fn one, {:ok, acc} ->
+      with [edge, to] <- String.split(one, " to ", parts: 2),
+           {:ok, e} <- RecordInFile.citation(edge),
+           {:ok, s} <- RecordInFile.citation(to),
+           false <- Map.has_key?(s, "from") do
+        move = %{
+          "record" => record,
+          "edge" => Map.put(e, "rel", rel),
+          "successor" => s["to"],
+          "sections" => Map.get(s, "sections", [])
+        }
+
+        {:cont, {:ok, acc ++ [move]}}
+      else
+        _ -> {:halt, :error}
+      end
+    end)
+  end
+
+  defp moves_to_fault(items, outlines, op) do
+    headed = for r <- outlines, r["handle"], into: MapSet.new(), do: r["handle"]
+
+    for {:move, m} <- items,
+        mv <- m.moves,
+        not MapSet.member?(headed, mv["successor"]),
+        not (op == :revise and RecordInFile.identifier?(mv["successor"])),
+        do: {mv.line, "#{mv["successor"]} heads no record of this file"}
+  end
+
+  # IO-79: A proposal file holds the proposal's title, its source record, each record it proposes under a handle, each retirement with its reason, and each edge it moves
+  def check_titles(titles, path, lookup) do
+    Enum.reduce_while(titles, :ok, fn %{id: id, title: title, line: line}, :ok ->
+      case lookup.(id) do
+        {:ok, ^title} ->
+          {:cont, :ok}
+
+        {:ok, held} ->
+          {:halt, {:error, "#{path}:#{line}: the records database holds #{id} as #{held}"}}
+
+        :none ->
+          {:halt, {:error, "#{path}:#{line}: the records database holds no #{id}"}}
+
+        {:failed, _} = failed ->
+          {:halt, failed}
+      end
+    end)
+  end
+
+  # IO-79: A proposal file holds the proposal's title, its source record, each record it proposes under a handle, each retirement with its reason, and each edge it moves
+  def write_pairs(path, proposal, ids) do
+    with {:ok, contents} <- File.read(path),
+         lines = String.split(contents, "\n"),
+         {:ok, spans} <- RecsDb.RecordText.block_spans(lines),
+         {out, _} =
+           Enum.flat_map_reduce(
+             Enum.with_index(lines),
+             %{titled: proposal == nil, record: nil},
+             &pair_line(&1, &2, proposal, ids, spans)
+           ),
+         :ok <- replace(path, Enum.join(out, "\n")) do
+      :ok
+    else
+      {:error, reason} -> {:error, "cannot write #{path}: #{:file.format_error(reason)}"}
+      {:unclosed, _} -> {:error, "cannot write #{path}: a block has no end line"}
+    end
+  end
+
+  # IO-73: A review file holds the proposal's name and status, each record's text, each retirement's reason and each edge it moves
+  def write_review(path, p) do
+    head = "#+TITLE: #{p["id"]}: #{p["title"]}\n#+STATUS: #{p["status"] || "open"}\n"
+
+    entries =
+      for r <- p["records"],
+          do: "* #{r["id"]} #{r["title"]}\n" <> ends(RecsDb.RecordText.fill(r["text"], r["cites"] || []))
+
+    retired = for r <- p["retires"], do: "* Retire #{r["id"]} #{r["title"]}\n" <> ends(r["reason"])
+
+    case replace(path, Enum.join([head | entries ++ retired ++ moved(p["moves"] || [])], "\n")) do
+      :ok -> :ok
+      {:error, reason} -> {:error, "cannot write #{path}: #{:file.format_error(reason)}"}
+    end
+  end
+
+  defp moved(moves) do
+    moves
+    |> Enum.group_by(& &1["record"])
+    |> Enum.sort_by(fn {id, _} -> identifier_order(id) end)
+    |> Enum.map(fn {id, [first | _] = ms} ->
+      "* Move #{id} #{first["title"]}\n" <>
+        Enum.map_join(ms, "", fn m ->
+          from = if m["from"], do: " from #{m["from"]}", else: ""
+
+          "- #{m["rel"]} #{m["to"]}#{sections(m["edge_sections"])}#{from} to #{m["successor"]}#{sections(m["sections"])}\n"
+        end)
+    end)
+  end
+
+  defp sections(s) when s in [nil, []], do: ""
+  defp sections(s), do: " " <> Enum.map_join(s, ", ", &("§" <> &1))
+
+  defp identifier_order(id) do
+    [prefix, number] = String.split(id, "-", parts: 2)
+    {n, rest} = Integer.parse(number)
+    {prefix, n, rest}
+  end
+
+  defp ends(""), do: ""
+  defp ends(text), do: if(String.ends_with?(text, "\n"), do: text, else: text <> "\n")
+
+  defp replace(path, contents) do
+    temporary = "#{path}.#{System.unique_integer([:positive])}.tmp"
+
+    with :ok <- File.write(temporary, contents),
+         :ok <- File.rename(temporary, path) do
+      :ok
+    else
+      {:error, _} = error ->
+        File.rm(temporary)
+        error
+    end
+  end
+
+  defp pair_line({line, i}, st, proposal, ids, spans) do
+    block = RecsDb.RecordText.in_block?(spans, i)
+
+    cond do
+      block ->
+        {[line], st}
+
+      not st.titled and line =~ ~r/^#\+source_record:/i ->
+        {[line, "#+PROPOSAL: #{proposal}"], %{st | titled: true}}
+
+      String.starts_with?(line, "* ") ->
+        {[line], %{st | record: line |> String.split(" ") |> Enum.at(1)}}
+
+      String.upcase(line) == ":END:" and Map.has_key?(ids, st.record) ->
+        {[":IDENTIFIER: #{ids[st.record]}", line], %{st | record: nil}}
+
+      String.upcase(line) == ":END:" ->
+        {[line], %{st | record: nil}}
+
+      true ->
+        {[line], st}
+    end
+  end
+
+  defp read_of(base, items) do
+    %{
+      payload:
+        Map.merge(base, %{
+          "records" => for({:record, r} <- items, do: RecordInFile.payload(r)),
+          "retires" => for({:retire, r} <- items, do: %{"id" => r.id, "reason" => r.reason}),
+          "moves" => for({:move, m} <- items, mv <- m.moves, do: Map.delete(mv, :line))
+        }),
+      titles:
+        for(
+          {kind, r} <- items,
+          kind in [:retire, :move],
+          do: %{id: r.id, title: r.title, line: r.line}
+        ),
+      headings: Map.new(for({kind, r} <- items, kind in [:record, :retire], do: {r.name, r.line})),
+      # UI-34: The reply that tells the record keeper why a write rule refused a change
+      handle_titles: Map.new(for({:record, r} <- items, String.starts_with?(r.name, "?"), do: {r.name, r["title"]}))
+    }
+  end
+end

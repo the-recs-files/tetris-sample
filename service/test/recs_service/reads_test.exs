@@ -1,0 +1,365 @@
+defmodule RecsService.ReadsTest do
+  use RecsService.RelateCase, async: false
+
+  setup %{conn: conn}, do: seed_bounded_context(conn)
+
+  alias RecsService.Reads
+
+  @term "UL-1"
+  @rule "BR-1"
+  @uc "UC-1"
+  @old "F-1"
+  @new "F-2"
+
+  defp seed(w) do
+    %{"?term" => @term} =
+      standing!(
+        w,
+        term("?term", %{"title" => "Term", "text" => "A word defined within one bounded context."})
+      )
+
+    %{"?rule" => @rule} =
+      standing!(
+        w,
+        draft("BR", "?rule", %{
+          "title" => "A term is defined once",
+          "text" => "Text of ?rule, about a [[UL-1][term]].",
+          "sections" => [
+            %{"kind" => "Example", "key" => "1", "text" => "The one where the word is taken"}
+          ],
+          "cites" => [%{"to" => @term, "rel" => "USES"}]
+        })
+      )
+
+    %{"?uc" => @uc} =
+      standing!(
+        w,
+        draft("UC", "?uc", %{
+          "title" => "Rename a term",
+          "sections" => [
+            %{"kind" => "Step", "key" => "1", "text" => "Record keeper names the term"},
+            %{"kind" => "Step", "key" => "2", "text" => "Agent checks the new spelling"}
+          ],
+          "cites" => [%{"to" => @rule, "from" => "2", "sections" => ["1"]}]
+        })
+      )
+  end
+
+  test "show gives a record with its status, history, sections and citations", %{writer: w, conn: c} do
+    seed(w)
+    {:ok, shown} = Reads.show(c, @uc)
+
+    assert shown.record["title"] == "Rename a term"
+    assert shown.status == "Accepted"
+    assert Enum.map(shown.history, & &1["status"]) == ["Proposed", "Accepted"]
+    assert Enum.map(shown.sections, & &1["key"]) == ["1", "2"]
+
+    assert [
+             %{
+               "to" => @rule,
+               "title" => "A term is defined once",
+               "from" => "2",
+               "sections" => ["1"],
+               "rel" => "CITES"
+             }
+           ] = shown.cites
+  end
+
+  test "show of a record not in the store is not found", %{conn: c} do
+    assert :not_found = Reads.show(c, "UC-20261128-zzzz")
+  end
+
+  test "cited_by gives what cites a record, from which section, citing which sections", %{
+    writer: w,
+    conn: c
+  } do
+    seed(w)
+
+    assert [%{"from" => @uc, "title" => "Rename a term", "section" => "2", "sections" => ["1"]}] =
+             Reads.cited_by(c, @rule)
+  end
+
+  test "uses gives the records that use a term", %{writer: w, conn: c} do
+    seed(w)
+    assert [%{"from" => @rule, "title" => "A term is defined once"}] = Reads.uses(c, @term)
+  end
+
+  test "search finds standing records by title, text and section", %{writer: w, conn: c} do
+    seed(w)
+    assert @uc in Enum.map(Reads.search(c, "rename"), & &1["id"])
+    assert @term in Enum.map(Reads.search(c, "bounded"), & &1["id"])
+    assert @uc in Enum.map(Reads.search(c, "spelling"), & &1["id"])
+    assert [%{"id" => @uc, "sections" => ["2"]}] = Enum.filter(Reads.search(c, "spelling"), &(&1["id"] == @uc))
+  end
+
+  test "search leaves out records that are not standing unless asked", %{writer: w, conn: c} do
+    {:ok, _} = propose(w, term("?category", %{"title" => "Category"}))
+    assert [] == Reads.search(c, "category")
+    assert ["UL-1"] == Enum.map(Reads.search(c, "category", all: true), & &1["id"])
+  end
+
+  test "lineage gives what a record superseded and what superseded it", %{writer: w, conn: c} do
+    standing!(w, draft("F", "?old"))
+    standing!(w, draft("F", "?new", %{"supersedes" => [@old]}))
+
+    assert %{predecessors: [%{"id" => @old}], successors: []} = Reads.lineage(c, @new)
+
+    assert %{predecessors: [], successors: [%{"id" => @new, "status" => "Accepted"}]} =
+             Reads.lineage(c, @old)
+  end
+
+  test "a read as of a stamp gives the records as they stood then", %{writer: w, conn: c} do
+    standing!(w, draft("F", "?old"))
+    {:ok, shown} = Reads.show(c, @old)
+    before = List.last(shown.history)["at"]
+    standing!(w, draft("F", "?new", %{"supersedes" => [@old]}))
+
+    assert {:ok, %{status: "Accepted"}} = Reads.show(c, @old, as_of: before)
+    assert {:ok, %{status: "Superseded"}} = Reads.show(c, @old)
+    assert :not_found = Reads.show(c, @new, as_of: before)
+  end
+
+  test "projection gives a kind's standing records by record name, in identifier order", %{
+    writer: w,
+    conn: c
+  } do
+    {:ok, %{proposal: first}} = propose(w, draft("F", "?old", %{"title" => "Older"}))
+    {:ok, %{proposal: second}} = propose(w, draft("F", "?new", %{"title" => "Newer"}))
+    {:ok, _} = agree(w, second)
+    {:ok, _} = agree(w, first)
+    standing!(w, draft("UC", "?uc"))
+    {:ok, _} = propose(w, draft("F", "?later", %{"title" => "Not yet"}))
+
+    assert [%{"id" => @old, "title" => "Older"}, %{"id" => @new, "title" => "Newer"}] ==
+             Reads.projection(c, "F")
+  end
+
+  test "projection orders a kind's records by the number of the identifier", %{writer: w, conn: c} do
+    for n <- 1..10, do: standing!(w, draft("F", "?f#{n}", %{"title" => "Feature #{n}"}))
+
+    assert Enum.map(1..10, &"F-#{&1}") == Enum.map(Reads.projection(c, "F"), & &1["id"])
+  end
+
+  test "context orders the records a workflow cites by the number of the identifier", %{
+    writer: w,
+    conn: c
+  } do
+    for n <- 1..10, do: standing!(w, draft("UI", "?ui#{n}", %{"title" => "Screen #{n}"}))
+
+    standing!(
+      w,
+      draft("UC", "?uc", %{
+        "title" => "Cite screens",
+        "sections" => [%{"kind" => "Step", "key" => "1", "text" => "Cite"}],
+        "cites" => for(n <- [10, 2], do: %{"to" => "UI-#{n}", "from" => "1"})
+      })
+    )
+
+    assert {:ok, %{cited: cited}} = Reads.context(c, "UC-1")
+    assert ["UI-2", "UI-10"] == Enum.map(cited, & &1["id"])
+  end
+
+  test "projection gives the proposed records of a kind when asked", %{writer: w, conn: c} do
+    standing!(w, draft("F", "?old", %{"title" => "Older"}))
+    {:ok, _} = propose(w, draft("F", "?later", %{"title" => "Not yet"}))
+
+    assert [%{"id" => "F-2", "title" => "Not yet"}] ==
+             Reads.projection(c, "F", proposed: true)
+  end
+
+  test "projection as of a stamp gives the records as they stood then", %{writer: w, conn: c} do
+    standing!(w, draft("F", "?old"))
+    {:ok, shown} = Reads.show(c, @old)
+    before = List.last(shown.history)["at"]
+    standing!(w, draft("F", "?new", %{"supersedes" => [@old]}))
+
+    assert [@old] == Enum.map(Reads.projection(c, "F", as_of: before), & &1["id"])
+    assert [@new] == Enum.map(Reads.projection(c, "F"), & &1["id"])
+  end
+
+  defp since_seed(w) do
+    {:ok, %{proposal: gone}} = propose(w, draft("BR", "?gone", %{"title" => "Gone"}))
+    {:ok, %{proposal: first}} = propose(w, draft("F", "?old", %{"title" => "Older"}))
+    {:ok, %{version: v1}} = agree(w, first)
+    {:ok, _} = agree(w, gone)
+    :ok = retire!(w, "BR-1", "No longer needed.")
+    {:ok, %{proposal: second}} = propose(w, draft("F", "?new", %{"title" => "Newer", "supersedes" => [@old]}))
+    {:ok, %{version: v2}} = agree(w, second)
+    {:ok, %{version: v3}} = propose(w, draft("F", "?later", %{"title" => "Not yet"}))
+    {v1, v2, v3}
+  end
+
+  # UI-109: The reply that names each record standing at one version and not the other
+  # ADR-197 §Consequences: Write each record change under a version of its own
+  test "since names each record standing at one version and not the other, against the latest version", %{writer: w, conn: c} do
+    {v1, _v2, v3} = since_seed(w)
+
+    assert {:ok,
+            %{
+              version: ^v3,
+              since: ^v1,
+              records: [
+                %{"id" => @old, "title" => "Older", "stands" => false},
+                %{"id" => @new, "title" => "Newer", "stands" => true}
+              ]
+            }} = Reads.since(c, v1),
+           "since names the superseded and the superseding record, not the one retired between, against the latest version"
+  end
+
+  # UI-109: The reply that names each record standing at one version and not the other
+  test "since against a later version given names the records as they stood at it", %{writer: w, conn: c} do
+    {v1, v2, _v3} = since_seed(w)
+
+    assert {:ok, %{version: ^v2, records: [%{"id" => @old, "stands" => false}, %{"id" => @new, "stands" => true}]}} =
+             Reads.since(c, v1, as_of: v2),
+             "since names each record as it stood at the later version given"
+  end
+
+  # UI-109: The reply that names each record standing at one version and not the other
+  test "since names no record where none stands at one version and not the other", %{writer: w, conn: c} do
+    {_v1, v2, v3} = since_seed(w)
+    assert {:ok, %{version: ^v3, records: []}} = Reads.since(c, v2), "since names no record where none differs"
+  end
+
+  # ADR-151 §Consequences: Pass each version as a string, to the nanosecond
+  test "since gives each version with the nine digits of its fraction", %{conn: c} do
+    assert {:ok, %{version: "2026-12-03T00:00:00.200000000Z", since: "2026-12-03T00:00:00.100000000Z", records: []}} =
+             Reads.since(c, "2026-12-03T00:00:00.1Z", as_of: "2026-12-03T00:00:00.2Z"),
+             "since gives both versions with nine digits of fraction"
+  end
+
+  # UI-109: The reply that names each record standing at one version and not the other
+  test "since refuses a later version earlier than the other, naming both", %{writer: w, conn: c} do
+    {v1, v2, _v3} = since_seed(w)
+    assert {:earlier, %{version: ^v1, since: ^v2}} = Reads.since(c, v2, as_of: v1),
+           "since names both versions where the later is earlier than the other"
+  end
+
+  # UI-109: The reply that names each record standing at one version and not the other
+  test "since against the same version names no record", %{writer: w, conn: c} do
+    {v1, _v2, _v3} = since_seed(w)
+    assert {:ok, %{version: ^v1, records: []}} = Reads.since(c, v1, as_of: v1),
+           "since names no record where the two versions are one"
+  end
+
+  test "check_citations finds standing records that cite a record no longer standing", %{
+    writer: w,
+    conn: c
+  } do
+    standing!(w, draft("UI", "?old"))
+    standing!(w, [draft("UI", "?new", %{"supersedes" => ["UI-1"]}), draft("UC", "?uc", %{"cites" => [%{"to" => "UI-1"}]})])
+
+    assert [%{"from" => @uc, "to" => "UI-1", "status" => "Superseded", "successors" => ["UI-2"]}] =
+             Reads.check_citations(c)
+  end
+
+  test "check_citations gives the section that cites a record no longer standing", %{writer: w, conn: c} do
+    standing!(w, draft("UI", "?old"))
+
+    standing!(w, [
+      draft("UI", "?new", %{"supersedes" => ["UI-1"]}),
+      draft("UC", "?uc", %{
+        "sections" => [%{"kind" => "Step", "key" => "1", "text" => "Record keeper looks"}],
+        "cites" => [%{"to" => "UI-1", "from" => "1"}]
+      })
+    ])
+
+    assert [%{"from" => @uc, "to" => "UI-1", "section" => "1"}] = Reads.check_citations(c)
+  end
+
+  describe "check_citations on a use of a term" do
+    @t1 "UL-1"
+    @t2 "UL-2"
+
+    test "a use of a superseded term with a standing successor is stale", %{writer: w, conn: c} do
+      standing!(w, term("?t1"))
+      standing!(w, [term("?t2", %{"supersedes" => [@t1]}), draft("BR", "?rule", %{"text" => "A [[#{@t1}][term]].", "cites" => [%{"to" => @t1, "rel" => "USES"}]})])
+
+      assert [%{"from" => @rule, "to" => @t1, "rel" => "USES", "status" => "Superseded"}] =
+               Reads.check_citations(c)
+    end
+
+    test "a use of a term superseded twice is stale", %{writer: w, conn: c} do
+      standing!(w, term("?t1"))
+      standing!(w, [term("?t2", %{"supersedes" => [@t1]}), draft("BR", "?rule", %{"text" => "A [[#{@t1}][term]].", "cites" => [%{"to" => @t1, "rel" => "USES"}]})])
+      standing!(w, term("?t3", %{"supersedes" => [@t2]}))
+
+      assert [%{"from" => @rule, "to" => @t1, "rel" => "USES"}] = Reads.check_citations(c)
+    end
+
+    test "a use of a term whose successor is retired is stale", %{writer: w, conn: c} do
+      standing!(w, term("?t1"))
+      standing!(w, [term("?t2", %{"supersedes" => [@t1]}), draft("BR", "?rule", %{"text" => "A [[#{@t1}][term]].", "cites" => [%{"to" => @t1, "rel" => "USES"}]})])
+
+      :ok = retire!(w, @t2, "no longer needed")
+
+      assert [%{"from" => @rule, "to" => @t1, "rel" => "USES"}] = Reads.check_citations(c)
+    end
+
+    test "a citation of a superseded term is still stale", %{writer: w, conn: c} do
+      standing!(w, term("?t1"))
+      standing!(w, [term("?t2", %{"supersedes" => [@t1]}), draft("BR", "?rule", %{"cites" => [%{"to" => @t1, "rel" => "CITES"}]})])
+      assert [%{"from" => @rule, "to" => @t1, "rel" => "CITES"}] = Reads.check_citations(c)
+    end
+
+    test "a use of a proposed term is stale as before", %{writer: w, conn: c} do
+      {:ok, _} = propose(w, term("?t1"))
+      seed_record(c, @rule, "BR", 8)
+      seed_status(c, @rule, "Accepted", 9)
+      rows!(c, "MATCH (a:Record {id: $a}), (b:Record {id: $b}) CREATE (a)-[:USES {sections: []}]->(b)", %{"a" => @rule, "b" => @t1})
+      assert [%{"to" => @t1, "status" => "Proposed"}] = Reads.check_citations(c)
+    end
+  end
+
+  test "context gives a use case, its sections, and the records they cite with the sections cited",
+       %{writer: w, conn: c} do
+    seed(w)
+    {:ok, ctx} = Reads.context(c, @uc)
+
+    assert ctx.record["id"] == @uc
+    assert Enum.map(ctx.sections, & &1["key"]) == ["1", "2"]
+
+    assert [
+             %{
+               "id" => @rule,
+               "sections" => [%{"key" => "1", "text" => "The one where the word is taken"}]
+             } = cited
+           ] = ctx.cited
+
+    assert [%{"id" => @term}] = cited["uses"]
+  end
+
+  test "context gives each cited record the edges of its own, with their titles", %{writer: w, conn: c} do
+    seed(w)
+    {:ok, ctx} = Reads.context(c, @uc)
+    {:ok, rule} = Reads.show(c, @rule)
+
+    assert [%{"cites" => cites}] = ctx.cited
+    assert cites == rule.cites
+    assert Enum.any?(cites, &(&1["to"] == @term and is_binary(&1["title"])))
+  end
+
+  test "a Cypher read is never written", %{writer: w, conn: c} do
+    seed(w)
+    assert {:ok, [%{"n" => 4}]} = Reads.read(c, "MATCH (r:Record) RETURN count(r) AS n")
+    assert {:ok, _} = Reads.read(c, "CREATE (:Record {id:'X'}) RETURN 1 AS one")
+    assert [%{"n" => 4}] = rows!(c, "MATCH (r:Record) RETURN count(r) AS n")
+    assert {:error, _} = Reads.read(c, "THIS IS NOT CYPHER")
+  end
+
+  test "show names the proposal that proposed a record, and its status", %{writer: w, conn: c} do
+    _ = standing!(w, term("?a"), title: "Define a quote")
+
+    assert {:ok, %{proposals: [%{"id" => "TRF-1", "title" => "Define a quote", "rel" => "PROPOSES", "status" => "Accepted"}]}} =
+             Reads.show(c, "UL-1")
+  end
+
+  test "show names an open proposal that would retire a record, and gives none as of a version", %{writer: w, conn: c} do
+    _ = standing!(w, draft("ADR", "?a"))
+    {:ok, %{version: v}} = propose(w, [], retires: [%{"id" => "ADR-1", "reason" => "Gone."}], title: "Retire it")
+
+    assert {:ok, %{proposals: [_, %{"id" => "TRF-2", "rel" => "RETIRES", "status" => nil}]}} = Reads.show(c, "ADR-1")
+    assert {:ok, shown} = Reads.show(c, "ADR-1", as_of: v)
+    refute Map.has_key?(shown, :proposals)
+  end
+end

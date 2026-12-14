@@ -1,0 +1,241 @@
+defmodule RecsService.ProposalsTest do
+  use RecsService.RelateCase, async: false
+
+  setup %{conn: conn}, do: seed_bounded_context(conn)
+
+  alias RecsService.Reads
+
+  test "a proposal is a node with its title, made at the change's version, linked to what it proposes", %{writer: w, conn: c} do
+    assert {:ok, %{version: v, proposal: "TRF-1", title: "Define a quote", ids: %{"?q" => "UL-1"}}} =
+             propose(w, [term("?q")], title: "Define a quote")
+
+    assert [%{"title" => "Define a quote", "at" => at, "proposes" => ["UL-1"]}] =
+             rows!(c, """
+             MATCH (p:Proposal {id: 'TRF-1'})-[:PROPOSES]->(r:Record)
+             RETURN p.title AS title, toString(p.recorded_at) AS at, collect(r.id) AS proposes
+             """)
+
+    assert RecsService.Stamp.nine(at) == v
+    assert {:ok, %{status: "Proposed"}} = Reads.show(c, "UL-1")
+  end
+
+  test "each record takes the next number of its kind's sequence", %{writer: w} do
+    assert {:ok, %{proposal: "TRF-1", ids: %{"?a" => "UL-1", "?b" => "BR-1", "?c" => "UL-2"}}} =
+             propose(w, [term("?a"), draft("BR", "?b"), term("?c")])
+
+    assert {:ok, %{proposal: "TRF-2", ids: %{"?d" => "UL-3"}}} = propose(w, [term("?d")])
+  end
+
+  test "handles are replaced in text, sections and edges", %{writer: w, conn: c} do
+    {:ok, _} =
+      propose(w, [
+        term("?term"),
+        draft("BR", "?rule", %{
+          "text" => "Rule: [[?term][term]] is used.",
+          "sections" => [%{"kind" => "Example", "key" => "1", "text" => "The one where [[?term][term]] is used"}],
+          "cites" => [%{"to" => "?term", "rel" => "USES"}]
+        })
+      ])
+
+    assert {:ok, shown} = Reads.show(c, "BR-1")
+    assert shown.record["text"] == "Rule: [[UL-1][term]] is used."
+    assert [%{"text" => "The one where [[UL-1][term]] is used"}] = shown.sections
+    assert [%{"to" => "UL-1", "rel" => "USES"}] = shown.cites
+  end
+
+  test "a retirement is an edge with its reason, and the record still stands", %{writer: w, conn: c} do
+    standing_adr!(c)
+
+    assert {:ok, %{proposal: "TRF-1"}} =
+             propose(w, [], retires: [%{"id" => "ADR-20261015-aaaa", "reason" => "No longer holds."}], title: "Stop serving over HTTP")
+
+    assert [%{"reason" => "No longer holds."}] =
+             rows!(c, "MATCH (:Proposal {id: 'TRF-1'})-[e:RETIRES]->(:Record {id: 'ADR-20261015-aaaa'}) RETURN e.reason AS reason")
+
+    assert {:ok, %{status: "Accepted"}} = Reads.show(c, "ADR-20261015-aaaa")
+  end
+
+  test "a refused proposal draws no number", %{writer: w} do
+    assert {:refused, [%{rule: "referenced_record_exists"}]} =
+             propose(w, [term("?a", %{"cites" => [%{"to" => "BR-404"}]})])
+
+    assert {:ok, %{proposal: "TRF-1", ids: %{"?b" => "UL-1"}}} = propose(w, [term("?b")])
+  end
+
+  defp statuses(c, id),
+    do: rows!(c, "MATCH (n {id: $id})-[:STATUS_CHANGE]->(s) RETURN s.status AS status, toString(s.at) AS at ORDER BY s.at", %{"id" => id})
+
+  defp standing_adr!(c) do
+    seed_record(c, "ADR-20261015-aaaa", "ADR", 1)
+    seed_status(c, "ADR-20261015-aaaa", "Accepted", 2)
+  end
+
+  test "agreeing accepts the proposal and every record it proposes, at one version", %{writer: w, conn: c} do
+    {:ok, _} = propose(w, [term("?a"), draft("BR", "?b")], title: "Define a quote")
+    assert {:ok, %{version: v, proposal: "TRF-1", title: "Define a quote"}} = agree(w, "TRF-1")
+
+    for id <- ["TRF-1", "UL-1", "BR-1"] do
+      assert %{"status" => "Accepted", "at" => at} = List.last(statuses(c, id))
+      assert RecsService.Stamp.nine(at) == v
+    end
+  end
+
+  test "agreeing supersedes what the proposal's records supersede", %{writer: w, conn: c} do
+    standing_adr!(c)
+    {:ok, _} = propose(w, [draft("ADR", "?n", %{"supersedes" => ["ADR-20261015-aaaa"]})])
+    {:ok, %{version: v}} = agree(w, "TRF-1")
+    assert %{"status" => "Superseded", "at" => at} = List.last(statuses(c, "ADR-20261015-aaaa"))
+    assert RecsService.Stamp.nine(at) == v
+  end
+
+  test "agreeing retires what the proposal retires, with the reason", %{writer: w, conn: c} do
+    standing_adr!(c)
+    {:ok, _} = propose(w, [], retires: [%{"id" => "ADR-20261015-aaaa", "reason" => "No longer holds."}], title: "Stop it")
+    {:ok, _} = agree(w, "TRF-1")
+    assert {:ok, %{status: "Retired", history: history}} = Reads.show(c, "ADR-20261015-aaaa")
+    assert %{"status" => "Retired", "reason" => "No longer holds."} = List.last(history)
+  end
+
+  test "agreeing to a proposal that does not exist names it", %{writer: w} do
+    assert {:refused, [%{rule: "referenced_record_exists", rows: [%{"referenced" => "TRF-9"}]}]} = agree(w, "TRF-9")
+  end
+
+  test "abandoning marks the proposal and every record it proposes Abandoned, and a retired record still stands", %{writer: w, conn: c} do
+    standing_adr!(c)
+    {:ok, _} = propose(w, [term("?a")], retires: [%{"id" => "ADR-20261015-aaaa", "reason" => "Gone."}])
+    assert {:ok, %{proposal: "TRF-1", abandoned: [%{"id" => "UL-1", "title" => "Title of ?a"}]}} = abandon(w, "TRF-1")
+    assert %{"status" => "Abandoned"} = List.last(statuses(c, "TRF-1"))
+    assert {:ok, %{status: "Abandoned"}} = Reads.show(c, "UL-1")
+    assert {:ok, %{status: "Accepted"}} = Reads.show(c, "ADR-20261015-aaaa")
+  end
+
+  test "an abandoned record keeps its number", %{writer: w} do
+    {:ok, _} = propose(w, [term("?a")])
+    {:ok, _} = abandon(w, "TRF-1")
+    assert {:ok, %{ids: %{"?b" => "UL-2"}}} = propose(w, [term("?b")])
+  end
+
+  test "a revision replaces a record by its identifier, wholesale, at its version", %{writer: w, conn: c} do
+    {:ok, _} = propose(w, [term("?a")])
+    {:ok, %{version: v}} = revise(w, "TRF-1", %{"records" => [%{"id" => "UL-1", "kind" => "UL", "title" => "Quote", "text" => "New.", "cites" => [%{"to" => "BC-99", "rel" => "BELONGS_TO"}]}]})
+    assert {:ok, %{status: "Proposed", record: %{"title" => "Quote", "text" => "New.", "recorded_at" => ^v}}} = Reads.show(c, "UL-1")
+  end
+
+  test "a revision adds a record by handle, and a replaced record may cite it", %{writer: w, conn: c} do
+    {:ok, _} = propose(w, [term("?a")])
+
+    assert {:ok, %{ids: %{"?b" => "UL-2"}}} =
+             revise(w, "TRF-1", %{"records" => [
+               term("?b"),
+               %{"id" => "UL-1", "kind" => "UL", "title" => "Quote", "text" => "See [[?b]].", "cites" => [%{"to" => "?b"}, %{"to" => "BC-99", "rel" => "BELONGS_TO"}]}
+             ]})
+
+    assert [%{"id" => "UL-1"}, %{"id" => "UL-2"}] =
+             rows!(c, "MATCH (:Proposal {id: 'TRF-1'})-[:PROPOSES]->(r) RETURN r.id AS id ORDER BY id")
+
+    assert {:ok, %{record: %{"text" => "See [[UL-2]]."}}} = Reads.show(c, "UL-1")
+  end
+
+  test "a record a revision removes is Abandoned, and the agreement leaves it so", %{writer: w, conn: c} do
+    {:ok, _} = propose(w, [term("?a"), draft("BR", "?b")])
+    assert {:ok, %{abandoned: [%{"id" => "BR-1", "title" => "Title of ?b"}]}} = revise(w, "TRF-1", %{"remove" => ["BR-1"]})
+    {:ok, _} = agree(w, "TRF-1")
+    assert {:ok, %{status: "Abandoned"}} = Reads.show(c, "BR-1")
+    assert {:ok, %{status: "Accepted"}} = Reads.show(c, "UL-1")
+  end
+
+  test "a revision adds or rewords a retirement, on one edge", %{writer: w, conn: c} do
+    standing_adr!(c)
+    {:ok, _} = propose(w, [term("?a")])
+    {:ok, _} = revise(w, "TRF-1", %{"retires" => [%{"id" => "ADR-20261015-aaaa", "reason" => "First."}]})
+    {:ok, _} = revise(w, "TRF-1", %{"retires" => [%{"id" => "ADR-20261015-aaaa", "reason" => "Second."}]})
+    assert [%{"reason" => "Second."}] = rows!(c, "MATCH (:Proposal {id: 'TRF-1'})-[e:RETIRES]->() RETURN e.reason AS reason")
+  end
+
+  test "a retirement a revision removes leaves the record standing, with no edge", %{writer: w, conn: c} do
+    standing_adr!(c)
+    {:ok, _} = propose(w, [term("?a")], retires: [%{"id" => "ADR-20261015-aaaa", "reason" => "Gone."}])
+    {:ok, _} = revise(w, "TRF-1", %{"remove" => ["ADR-20261015-aaaa"]})
+    assert [] == rows!(c, "MATCH (:Proposal {id: 'TRF-1'})-[e:RETIRES]->() RETURN e")
+    {:ok, _} = agree(w, "TRF-1")
+    assert {:ok, %{status: "Accepted"}} = Reads.show(c, "ADR-20261015-aaaa")
+  end
+
+  test "a revision may give the proposal a new title", %{writer: w, conn: c} do
+    {:ok, _} = propose(w, [term("?a")])
+    {:ok, _} = revise(w, "TRF-1", %{"title" => "Define a price"})
+    assert [%{"t" => "Define a price"}] = rows!(c, "MATCH (p:Proposal {id: 'TRF-1'}) RETURN p.title AS t")
+  end
+
+  test "an agreement answers each standing record and open proposal that rests on what it superseded", %{writer: w} do
+    _ = standing!(w, draft("BR", "?old"))
+    {:ok, %{proposal: other}} = propose(w, draft("UC", "?other", %{"cites" => [%{"to" => "BR-1"}]}), title: "Other")
+    {:ok, %{proposal: p}} = propose(w, [draft("BR", "?new", %{"supersedes" => ["BR-1"]}), draft("UC", "?uc", %{"sections" => [%{"kind" => "Step", "key" => "3", "text" => "x"}], "cites" => [%{"to" => "BR-1", "from" => "3"}]})])
+
+    assert {:ok, %{attention: [%{"id" => "BR-1", "status" => "Superseded", "records" => records, "proposals" => [%{"id" => ^other, "title" => "Other"}]}]}} =
+             agree(w, p)
+
+    assert [%{"id" => "UC-2", "section" => "3", "rel" => "CITES"}] == Enum.map(records, &Map.take(&1, ["id", "section", "rel"]))
+  end
+
+  test "an agreement answers each use case that calls what it superseded", %{writer: w} do
+    _ = standing!(w, draft("UC", "?old"))
+    {:ok, %{proposal: p}} = propose(w, [draft("UC", "?caller", %{"text" => "2. Ola [[UC-1][agrees]].\n", "sections" => [%{"kind" => "Step", "key" => "2", "text" => "Ola [[UC-1][agrees]]."}], "cites" => [%{"to" => "UC-1", "from" => "2", "rel" => "CALLS"}]}), draft("UC", "?new", %{"supersedes" => ["UC-1"]})])
+
+    assert {:ok, %{attention: [%{"id" => "UC-1", "status" => "Superseded", "records" => [%{"id" => "UC-2", "section" => "2", "rel" => "CALLS"}]}]}} =
+             agree(w, p)
+  end
+
+  test "an agreement answers each I/O format that imports what it superseded", %{writer: w} do
+    _ = standing!(w, draft("IO", "?old"))
+    {:ok, %{proposal: p}} = propose(w, [draft("IO", "?importer", %{"cites" => [%{"to" => "IO-1", "rel" => "IMPORTS"}]}), draft("IO", "?new", %{"supersedes" => ["IO-1"]})])
+
+    assert {:ok, %{attention: [%{"id" => "IO-1", "status" => "Superseded", "records" => [%{"id" => "IO-2", "rel" => "IMPORTS"}]}]}} =
+             agree(w, p)
+  end
+
+  test "an agreement answers each term that belongs to a bounded context it superseded", %{writer: w} do
+    _ = standing!(w, draft("BC", "?old"))
+    {:ok, %{proposal: p}} = propose(w, [draft("UL", "?term", %{"cites" => [%{"to" => "BC-1", "rel" => "BELONGS_TO"}]}), draft("BC", "?new", %{"supersedes" => ["BC-1"]})])
+
+    assert {:ok, %{attention: [%{"id" => "BC-1", "status" => "Superseded", "records" => [%{"id" => "UL-1", "rel" => "BELONGS_TO"}]}]}} =
+             agree(w, p)
+  end
+
+  test "an agreement that supersedes and retires nothing answers nothing to attend to", %{writer: w} do
+    {:ok, %{proposal: p}} = propose(w, term("?a"))
+    assert {:ok, %{attention: []}} = agree(w, p)
+  end
+
+  test "an agreement answers what rests on a record it retired", %{writer: w} do
+    _ = standing!(w, draft("BR", "?old"))
+    _ = standing!(w, draft("UC", "?uc", %{"cites" => [%{"to" => "BR-1"}]}))
+    {:ok, %{proposal: p}} = propose(w, [], retires: [%{"id" => "BR-1", "reason" => "Gone."}], title: "Retire")
+    assert {:ok, %{attention: [%{"id" => "BR-1", "status" => "Retired", "records" => [%{"id" => "UC-1"}]}]}} = agree(w, p)
+  end
+
+  test "an agreement answers each open proposal that would retire what it retired", %{writer: w} do
+    _ = standing!(w, draft("BR", "?old"))
+    {:ok, %{proposal: first}} = propose(w, [], retires: [%{"id" => "BR-1", "reason" => "One."}], title: "First")
+    {:ok, %{proposal: second}} = propose(w, [], retires: [%{"id" => "BR-1", "reason" => "Two."}], title: "Second")
+
+    assert {:ok, %{attention: [%{"id" => "BR-1", "status" => "Retired", "records" => [], "proposals" => [%{"id" => ^second, "title" => "Second"}]}]}} =
+             agree(w, first)
+  end
+
+  test "an agreement answers its withdrawn records in identifier order", %{writer: w} do
+    _ = standing!(w, draft("BR", "?a"))
+    _ = standing!(w, draft("BR", "?b"))
+    {:ok, %{proposal: p}} = propose(w, [draft("BR", "?new", %{"supersedes" => ["BR-2", "BR-1"]}), draft("UC", "?uc", %{"cites" => [%{"to" => "BR-1"}, %{"to" => "BR-2"}]})])
+
+    assert {:ok, %{attention: [%{"id" => "BR-1"}, %{"id" => "BR-2"}]}} = agree(w, p)
+  end
+
+  # BR-60: A proposed record's text cites in double brackets each term it uses and each use case it calls
+  test "a field that is empty, whatever its empty form, is not given to the rules", %{} do
+    record = %{"id" => "UC-1", "fields" => %{"actor" => "Borrower", "a" => "", "b" => [], "c" => nil, "d" => %{}}, "cites" => [], "supersedes" => [], "text" => "", "sections" => []}
+
+    assert [%{"record" => "UC-1", "field" => "actor"}] =
+             RecsService.Proposals.params("TRF-1", "propose", [record], [], [], [])["fields"]
+  end
+end
