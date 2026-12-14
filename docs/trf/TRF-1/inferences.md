@@ -29,3 +29,8 @@ Decisions not stated in a single record, inferred from combining the standing re
 
 - **Records combined**: `UC-1 §2, §3: Lock active piece and clear completed lines`, `BR-4 §Rule: Gravity advances the active piece on a level-dependent interval`, `BR-5 §Rule: A piece that cannot descend locks, clears filled rows, and awards points`.
 - **Inference**: In `UC-1 §2, §3: Lock active piece and clear completed lines`, step 2 removes filled rows and adds line-clear points multiplied by the current level before step 3 updates `lines` and recalculates `level`. Therefore `lock_and_clear` multiplies `LINE_CLEAR_POINTS[cleared]` by `state.level` before recalculating `new_level = 1 + new_lines // 10`.
+
+## 5. Package entry point and CLI launcher
+
+- **Records combined**: `ADR-1 §Decision: Build the game in Python 3 stdlib and curses with a pure-logic engine`, `UC-2 §Trigger: Play a game of Tetris`.
+- **Inference**: Provide `src/tetris/__main__.py` so the game launches via `PYTHONPATH=src python3 -m tetris`, and an executable `./tetris` script at the repository root that prepends `src/` to `sys.path` and invokes `tetris.cli.main()`.
