@@ -1,0 +1,1023 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>RelateDB Graph Explorer</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg-light: #f6f7f9;
+      --bg-dark: #0f1117;
+      --panel-light: #ffffff;
+      --panel-dark: #161922;
+      --panel-alt-light: #eef1f5;
+      --panel-alt-dark: #1d2230;
+      --border-light: #d7dce3;
+      --border-dark: #2a3142;
+      --text-light: #18202c;
+      --text-dark: #e6ebf5;
+      --muted-light: #5c6677;
+      --muted-dark: #8c96ab;
+      --accent-light: #2563eb;
+      --accent-dark: #60a5fa;
+      --danger-light: #dc2626;
+      --danger-dark: #f87171;
+
+      --bg: light-dark(var(--bg-light), var(--bg-dark));
+      --panel: light-dark(var(--panel-light), var(--panel-dark));
+      --panel-alt: light-dark(var(--panel-alt-light), var(--panel-alt-dark));
+      --border: light-dark(var(--border-light), var(--border-dark));
+      --text: light-dark(var(--text-light), var(--text-dark));
+      --muted: light-dark(var(--muted-light), var(--muted-dark));
+      --accent: light-dark(var(--accent-light), var(--accent-dark));
+      --danger: light-dark(var(--danger-light), var(--danger-dark));
+
+      accent-color: var(--accent);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      overflow: hidden;
+    }
+
+    .app {
+      display: grid;
+      grid-template-rows: auto auto 1fr;
+      height: 100vh;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 14px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 650;
+      letter-spacing: -0.01em;
+    }
+
+    .meta {
+      font-size: 12px;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 42vw;
+    }
+
+    .spacer { flex: 1; }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    input[type="search"], textarea {
+      background: var(--panel-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 13px;
+      padding: 5px 9px;
+    }
+
+    button {
+      background: var(--panel-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    button:hover { border-color: var(--accent); }
+    button.primary {
+      background: var(--accent);
+      color: light-dark(#ffffff, #0b1220);
+      border-color: transparent;
+      font-weight: 600;
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      overflow-x: auto;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      border: 1px solid var(--border);
+      background: var(--panel-alt);
+      cursor: pointer;
+      user-select: none;
+      white-space: nowrap;
+    }
+    .pill.inactive { opacity: 0.42; }
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex: none;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: 1fr 360px;
+      min-height: 0;
+    }
+
+    .stage-col {
+      display: grid;
+      grid-template-rows: 1fr auto;
+      min-height: 0;
+      min-width: 0;
+    }
+
+    .canvas-wrap {
+      position: relative;
+      min-height: 0;
+      background: var(--bg);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+    canvas:active { cursor: grabbing; }
+
+    .hud {
+      position: absolute;
+      left: 12px;
+      bottom: 12px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 9px;
+      font-size: 12px;
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    .cypher-panel {
+      border-top: 1px solid var(--border);
+      background: var(--panel);
+      padding: 8px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .cypher-row {
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+    }
+
+    .cypher-row textarea {
+      flex: 1;
+      min-height: 40px;
+      max-height: 120px;
+      resize: vertical;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+    }
+
+    .cypher-results {
+      max-height: 180px;
+      overflow: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+    }
+
+    .cypher-results table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    .cypher-results th, .cypher-results td {
+      border: 1px solid var(--border);
+      padding: 4px 6px;
+      text-align: left;
+      vertical-align: top;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .cypher-results th {
+      background: var(--panel-alt);
+      position: sticky;
+      top: 0;
+    }
+
+    .error { color: var(--danger); font-size: 12px; }
+
+    aside {
+      border-left: 1px solid var(--border);
+      background: var(--panel);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: auto;
+      padding: 12px 14px;
+      gap: 12px;
+    }
+
+    aside h2 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 650;
+    }
+
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+    }
+
+    .prop-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .prop-item {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 7px 9px;
+      background: var(--panel-alt);
+    }
+
+    .prop-key {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      margin-bottom: 3px;
+    }
+
+    .prop-val {
+      font-size: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      white-space: pre-wrap;
+      word-break: break-word;
+      margin: 0;
+    }
+
+    .edge-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .edge-btn {
+      text-align: left;
+      font-size: 12px;
+      padding: 5px 8px;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .edge-type {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    @media (max-width: 860px) {
+      .workspace {
+        grid-template-columns: 1fr;
+        grid-template-rows: 1fr 260px;
+      }
+      aside {
+        border-left: none;
+        border-top: 1px solid var(--border);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>RelateDB Explorer</h1>
+      <span id="meta" class="meta">Connecting...</span>
+      <span class="spacer"></span>
+      <div class="controls">
+        <input id="search" type="search" placeholder="Filter/find node..." aria-label="Find node">
+        <button id="fitBtn" type="button">Fit view</button>
+        <button id="reheatBtn" type="button">Re-layout</button>
+        <button id="refreshBtn" type="button" class="primary">Refresh</button>
+      </div>
+    </header>
+
+    <div id="labelBar" class="toolbar" aria-label="Label filters"></div>
+
+    <div class="workspace">
+      <div class="stage-col">
+        <div class="canvas-wrap">
+          <canvas id="graph"></canvas>
+          <div id="hud" class="hud">Loading graph...</div>
+        </div>
+
+        <section class="cypher-panel" aria-label="Cypher query runner">
+          <div class="cypher-row">
+            <textarea id="cypherInput" rows="2" spellcheck="false" aria-label="Cypher statement">MATCH (n:Record) RETURN n.id AS id, n.kind AS kind, n.status AS status, n.title AS title ORDER BY n.id LIMIT 25</textarea>
+            <button id="runCypherBtn" type="button" class="primary">Run Cypher</button>
+          </div>
+          <div id="cypherStatus" class="meta"></div>
+          <div id="cypherResults" class="cypher-results"></div>
+        </section>
+      </div>
+
+      <aside id="inspector" aria-label="Selection inspector">
+        <h2>Inspector</h2>
+        <div class="meta">Click any node or edge in the graph to inspect its properties and connections.</div>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    const PALETTE = [
+      '#3b82f6', '#10b981', '#f59e0b', '#ec4899', '#8b5cf6',
+      '#06b6d4', '#ef4444', '#84cc16', '#f97316', '#14b8a6',
+      '#a855f7', '#eab308'
+    ];
+    const colorMap = new Map();
+    function colorFor(key) {
+      if (!colorMap.has(key)) {
+        colorMap.set(key, PALETTE[colorMap.size % PALETTE.length]);
+      }
+      return colorMap.get(key);
+    }
+
+    const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
+    let isDark = darkQuery.matches;
+    darkQuery.addEventListener('change', (e) => {
+      isDark = e.matches;
+      draw();
+    });
+
+    const canvas = document.getElementById('graph');
+    const ctx = canvas.getContext('2d');
+    const hud = document.getElementById('hud');
+    const labelBar = document.getElementById('labelBar');
+    const inspector = document.getElementById('inspector');
+    const searchInput = document.getElementById('search');
+    const cypherInput = document.getElementById('cypherInput');
+    const cypherStatus = document.getElementById('cypherStatus');
+    const cypherResults = document.getElementById('cypherResults');
+
+    let allNodes = [];
+    let allEdges = [];
+    let nodeById = new Map();
+    let hiddenGroups = new Set();
+    let selectedNodeId = null;
+    let selectedEdgeId = null;
+    let hoveredNodeId = null;
+    let searchTerm = '';
+
+    let camX = 0, camY = 0, camZoom = 1;
+    let draggingNode = null;
+    let panning = false;
+    let dragStartX = 0, dragStartY = 0;
+    let movedDuringDrag = false;
+    let simEnergy = 0;
+
+    async function runQuery(statement) {
+      const res = await fetch('/api/query', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ statement })
+      });
+      const json = await res.json();
+      if (!res.ok || (json.errors && json.errors.length)) {
+        const msg = json.errors ? json.errors.map(e => e.message).join('; ') : (json.error || res.statusText);
+        throw new Error(msg);
+      }
+      return json;
+    }
+
+    function nodeGroup(node) {
+      if (node.props && node.props.kind) return String(node.props.kind);
+      return node.labels && node.labels.length ? node.labels[0] : 'Node';
+    }
+
+    function nodeCaption(node) {
+      const p = node.props || {};
+      if (p.id) return String(p.id);
+      if (p.name) return String(p.name);
+      if (p.key) return String(p.key);
+      if (p.prefix) return String(p.prefix) + ' #' + (p.last ?? '');
+      return node.labels && node.labels.length ? node.labels[0] : node.id;
+    }
+
+    function visibleNodes() {
+      return allNodes.filter(n => !hiddenGroups.has(nodeGroup(n)));
+    }
+
+    function visibleEdges() {
+      const vis = new Set(visibleNodes().map(n => n.id));
+      return allEdges.filter(e => vis.has(e.src) && vis.has(e.dst));
+    }
+
+    async function loadMeta() {
+      try {
+        const res = await fetch('/api/meta');
+        const meta = await res.json();
+        const mode = meta.read_only ? 'read-only (live)' : 'writable';
+        document.getElementById('meta').textContent = `${meta.database} [${mode}]`;
+      } catch (err) {
+        document.getElementById('meta').textContent = String(err);
+      }
+    }
+
+    async function loadGraph() {
+      hud.textContent = 'Loading graph...';
+      try {
+        const [nRes, eRes] = await Promise.all([
+          runQuery('MATCH (n) RETURN elementId(n) AS id, labels(n) AS labels, properties(n) AS props LIMIT 400'),
+          runQuery('MATCH (a)-[r]->(b) RETURN elementId(r) AS id, type(r) AS type, elementId(a) AS src, elementId(b) AS dst, properties(r) AS props LIMIT 800')
+        ]);
+
+        const prevPos = new Map(allNodes.map(n => [n.id, { x: n.x, y: n.y }]));
+        const nVals = (nRes.data && nRes.data.values) || [];
+        const eVals = (eRes.data && eRes.data.values) || [];
+
+        allNodes = nVals.map((row, idx) => {
+          const [id, labels, props] = row;
+          const prev = prevPos.get(id);
+          const angle = (idx / Math.max(1, nVals.length)) * Math.PI * 2;
+          const radius = 160 + (idx % 5) * 35;
+          return {
+            id,
+            labels: labels || [],
+            props: props || {},
+            x: prev ? prev.x : Math.cos(angle) * radius,
+            y: prev ? prev.y : Math.sin(angle) * radius,
+            vx: 0,
+            vy: 0
+          };
+        });
+
+        nodeById = new Map(allNodes.map(n => [n.id, n]));
+        allEdges = eVals
+          .map(row => ({ id: row[0], type: row[1], src: row[2], dst: row[3], props: row[4] || {} }))
+          .filter(e => nodeById.has(e.src) && nodeById.has(e.dst));
+
+        renderLabelBar();
+        simEnergy = 1.0;
+        if (prevPos.size === 0) fitView();
+        updateHud();
+        draw();
+      } catch (err) {
+        hud.textContent = 'Error: ' + err.message;
+      }
+    }
+
+    function renderLabelBar() {
+      const counts = new Map();
+      for (const n of allNodes) {
+        const g = nodeGroup(n);
+        counts.set(g, (counts.get(g) || 0) + 1);
+      }
+      labelBar.textContent = '';
+      const entries = [...counts.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+      for (const [group, count] of entries) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'pill' + (hiddenGroups.has(group) ? ' inactive' : '');
+        const dot = document.createElement('span');
+        dot.className = 'dot';
+        dot.style.background = colorFor(group);
+        const txt = document.createElement('span');
+        txt.textContent = `${group} (${count})`;
+        btn.append(dot, txt);
+        btn.addEventListener('click', () => {
+          if (hiddenGroups.has(group)) hiddenGroups.delete(group);
+          else hiddenGroups.add(group);
+          renderLabelBar();
+          updateHud();
+          draw();
+        });
+        labelBar.appendChild(btn);
+      }
+    }
+
+    function updateHud() {
+      const vn = visibleNodes().length;
+      const ve = visibleEdges().length;
+      hud.textContent = `${vn}/${allNodes.length} nodes · ${ve}/${allEdges.length} edges · Drag nodes, scroll to zoom`;
+    }
+
+    function resizeCanvas() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      draw();
+    }
+
+    function screenToWorld(sx, sy) {
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+      return {
+        x: (sx - w / 2) / camZoom + camX,
+        y: (sy - h / 2) / camZoom + camY
+      };
+    }
+
+    function fitView() {
+      const nodes = visibleNodes();
+      if (!nodes.length) return;
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      for (const n of nodes) {
+        if (n.x < minX) minX = n.x;
+        if (n.x > maxX) maxX = n.x;
+        if (n.y < minY) minY = n.y;
+        if (n.y > maxY) maxY = n.y;
+      }
+      camX = (minX + maxX) / 2;
+      camY = (minY + maxY) / 2;
+      const spanX = Math.max(120, maxX - minX + 120);
+      const spanY = Math.max(120, maxY - minY + 120);
+      camZoom = Math.min(1.6, Math.max(0.25, Math.min(canvas.clientWidth / spanX, canvas.clientHeight / spanY)));
+      draw();
+    }
+
+    function stepPhysics() {
+      if (simEnergy <= 0.005) return;
+      const nodes = visibleNodes();
+      const edges = visibleEdges();
+      const kRepel = 2600;
+      const kSpring = 0.015;
+      const restLen = 95;
+
+      for (let i = 0; i < nodes.length; i++) {
+        const a = nodes[i];
+        for (let j = i + 1; j < nodes.length; j++) {
+          const b = nodes[j];
+          let dx = b.x - a.x;
+          let dy = b.y - a.y;
+          let d2 = dx * dx + dy * dy + 1;
+          let d = Math.sqrt(d2);
+          let f = kRepel / d2;
+          let fx = (dx / d) * f;
+          let fy = (dy / d) * f;
+          a.vx -= fx; a.vy -= fy;
+          b.vx += fx; b.vy += fy;
+        }
+        a.vx += -a.x * 0.002;
+        a.vy += -a.y * 0.002;
+      }
+
+      for (const e of edges) {
+        const a = nodeById.get(e.src);
+        const b = nodeById.get(e.dst);
+        if (!a || !b) continue;
+        let dx = b.x - a.x;
+        let dy = b.y - a.y;
+        let d = Math.sqrt(dx * dx + dy * dy) || 1;
+        let f = (d - restLen) * kSpring;
+        let fx = (dx / d) * f;
+        let fy = (dy / d) * f;
+        a.vx += fx; a.vy += fy;
+        b.vx -= fx; b.vy -= fy;
+      }
+
+      for (const n of nodes) {
+        if (n === draggingNode) { n.vx = 0; n.vy = 0; continue; }
+        n.vx *= 0.82;
+        n.vy *= 0.82;
+        n.x += Math.max(-18, Math.min(18, n.vx * simEnergy));
+        n.y += Math.max(-18, Math.min(18, n.vy * simEnergy));
+      }
+      simEnergy *= 0.985;
+    }
+
+    function matchesSearch(node) {
+      if (!searchTerm) return false;
+      const hay = (nodeCaption(node) + ' ' + JSON.stringify(node.props) + ' ' + node.labels.join(' ')).toLowerCase();
+      return hay.includes(searchTerm);
+    }
+
+    function draw() {
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+      ctx.clearRect(0, 0, w, h);
+
+      ctx.save();
+      ctx.translate(w / 2, h / 2);
+      ctx.scale(camZoom, camZoom);
+      ctx.translate(-camX, -camY);
+
+      const nodes = visibleNodes();
+      const edges = visibleEdges();
+      const edgeStroke = isDark ? 'rgba(148,163,184,0.35)' : 'rgba(71,85,105,0.35)';
+      const edgeActive = isDark ? '#60a5fa' : '#2563eb';
+      const labelColor = isDark ? '#e6ebf5' : '#18202c';
+      const edgeLabelColor = isDark ? '#94a3b8' : '#64748b';
+
+      for (const e of edges) {
+        const a = nodeById.get(e.src);
+        const b = nodeById.get(e.dst);
+        if (!a || !b) continue;
+        const active = e.id === selectedEdgeId || e.src === selectedNodeId || e.dst === selectedNodeId;
+        ctx.strokeStyle = active ? edgeActive : edgeStroke;
+        ctx.lineWidth = active ? 2 : 1.1;
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.stroke();
+
+        const dx = b.x - a.x, dy = b.y - a.y;
+        const len = Math.sqrt(dx * dx + dy * dy) || 1;
+        const ux = dx / len, uy = dy / len;
+        const tipX = b.x - ux * 16, tipY = b.y - uy * 16;
+        ctx.fillStyle = active ? edgeActive : edgeStroke;
+        ctx.beginPath();
+        ctx.moveTo(tipX, tipY);
+        ctx.lineTo(tipX - ux * 7 - uy * 3.5, tipY - uy * 7 + ux * 3.5);
+        ctx.lineTo(tipX - ux * 7 + uy * 3.5, tipY - uy * 7 - ux * 3.5);
+        ctx.closePath();
+        ctx.fill();
+
+        if (active || camZoom > 1.05) {
+          ctx.fillStyle = edgeLabelColor;
+          ctx.font = '9px ui-monospace, monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(e.type, (a.x + b.x) / 2, (a.y + b.y) / 2 - 4);
+        }
+      }
+
+      for (const n of nodes) {
+        const group = nodeGroup(n);
+        const isSel = n.id === selectedNodeId;
+        const isHov = n.id === hoveredNodeId;
+        const isMatch = matchesSearch(n);
+        const r = isSel ? 15 : (isHov || isMatch ? 13.5 : 11.5);
+
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, r, 0, Math.PI * 2);
+        ctx.fillStyle = colorFor(group);
+        ctx.fill();
+
+        if (isSel || isMatch) {
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = isMatch && !isSel ? '#f59e0b' : (isDark ? '#ffffff' : '#0f172a');
+          ctx.stroke();
+        }
+
+        ctx.fillStyle = labelColor;
+        ctx.font = (isSel ? '600 ' : '') + '11px ui-sans-serif, system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(nodeCaption(n), n.x, n.y + r + 13);
+      }
+
+      ctx.restore();
+    }
+
+    function animate() {
+      if (simEnergy > 0.005) {
+        stepPhysics();
+        draw();
+      }
+      requestAnimationFrame(animate);
+    }
+
+    function findNodeAt(wx, wy) {
+      const nodes = visibleNodes();
+      for (let i = nodes.length - 1; i >= 0; i--) {
+        const n = nodes[i];
+        const dx = n.x - wx, dy = n.y - wy;
+        if (dx * dx + dy * dy <= 16 * 16) return n;
+      }
+      return null;
+    }
+
+    function findEdgeAt(wx, wy) {
+      const edges = visibleEdges();
+      for (const e of edges) {
+        const a = nodeById.get(e.src), b = nodeById.get(e.dst);
+        if (!a || !b) continue;
+        const vx = b.x - a.x, vy = b.y - a.y;
+        const len2 = vx * vx + vy * vy || 1;
+        let t = ((wx - a.x) * vx + (wy - a.y) * vy) / len2;
+        t = Math.max(0, Math.min(1, t));
+        const px = a.x + t * vx, py = a.y + t * vy;
+        const dx = wx - px, dy = wy - py;
+        if (dx * dx + dy * dy <= 36) return e;
+      }
+      return null;
+    }
+
+    function inspectNode(node) {
+      selectedNodeId = node.id;
+      selectedEdgeId = null;
+      inspector.textContent = '';
+
+      const h2 = document.createElement('h2');
+      h2.textContent = nodeCaption(node);
+      inspector.appendChild(h2);
+
+      const badges = document.createElement('div');
+      badges.className = 'badge-row';
+      for (const lbl of node.labels) {
+        const b = document.createElement('span');
+        b.className = 'badge';
+        b.textContent = lbl;
+        badges.appendChild(b);
+      }
+      if (node.props && node.props.kind) {
+        const b = document.createElement('span');
+        b.className = 'badge';
+        b.textContent = 'kind: ' + node.props.kind;
+        badges.appendChild(b);
+      }
+      if (node.props && node.props.status) {
+        const b = document.createElement('span');
+        b.className = 'badge';
+        b.textContent = node.props.status;
+        badges.appendChild(b);
+      }
+      inspector.appendChild(badges);
+
+      const propsDiv = document.createElement('div');
+      propsDiv.className = 'prop-list';
+      const entries = Object.entries(node.props || {}).sort((a, b) => a[0].localeCompare(b[0]));
+      for (const [k, v] of entries) {
+        const item = document.createElement('div');
+        item.className = 'prop-item';
+        const keyEl = document.createElement('div');
+        keyEl.className = 'prop-key';
+        keyEl.textContent = k;
+        const valEl = document.createElement('pre');
+        valEl.className = 'prop-val';
+        valEl.textContent = typeof v === 'string' ? v : JSON.stringify(v, null, 2);
+        item.append(keyEl, valEl);
+        propsDiv.appendChild(item);
+      }
+      inspector.appendChild(propsDiv);
+
+      const outEdges = allEdges.filter(e => e.src === node.id);
+      const inEdges = allEdges.filter(e => e.dst === node.id);
+
+      function addEdgeGroup(title, list, isOut) {
+        if (!list.length) return;
+        const h = document.createElement('h2');
+        h.textContent = `${title} (${list.length})`;
+        inspector.appendChild(h);
+        const box = document.createElement('div');
+        box.className = 'edge-list';
+        for (const e of list) {
+          const target = nodeById.get(isOut ? e.dst : e.src);
+          if (!target) continue;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'edge-btn';
+          const left = document.createElement('span');
+          left.textContent = (isOut ? '→ ' : '← ') + nodeCaption(target);
+          const right = document.createElement('span');
+          right.className = 'edge-type';
+          right.textContent = e.type;
+          btn.append(left, right);
+          btn.addEventListener('click', () => {
+            hiddenGroups.delete(nodeGroup(target));
+            renderLabelBar();
+            camX = target.x;
+            camY = target.y;
+            inspectNode(target);
+            draw();
+          });
+          box.appendChild(btn);
+        }
+        inspector.appendChild(box);
+      }
+
+      addEdgeGroup('Outgoing', outEdges, true);
+      addEdgeGroup('Incoming', inEdges, false);
+      draw();
+    }
+
+    function inspectEdge(edge) {
+      selectedEdgeId = edge.id;
+      selectedNodeId = null;
+      inspector.textContent = '';
+
+      const src = nodeById.get(edge.src);
+      const dst = nodeById.get(edge.dst);
+      const h2 = document.createElement('h2');
+      h2.textContent = `${src ? nodeCaption(src) : edge.src} —[${edge.type}]→ ${dst ? nodeCaption(dst) : edge.dst}`;
+      inspector.appendChild(h2);
+
+      const propsDiv = document.createElement('div');
+      propsDiv.className = 'prop-list';
+      const entries = Object.entries(edge.props || {});
+      if (!entries.length) {
+        const empty = document.createElement('div');
+        empty.className = 'meta';
+        empty.textContent = 'No properties on this relationship.';
+        propsDiv.appendChild(empty);
+      }
+      for (const [k, v] of entries) {
+        const item = document.createElement('div');
+        item.className = 'prop-item';
+        const keyEl = document.createElement('div');
+        keyEl.className = 'prop-key';
+        keyEl.textContent = k;
+        const valEl = document.createElement('pre');
+        valEl.className = 'prop-val';
+        valEl.textContent = typeof v === 'string' ? v : JSON.stringify(v, null, 2);
+        item.append(keyEl, valEl);
+        propsDiv.appendChild(item);
+      }
+      inspector.appendChild(propsDiv);
+      draw();
+    }
+
+    canvas.addEventListener('mousedown', (ev) => {
+      const rect = canvas.getBoundingClientRect();
+      const w = screenToWorld(ev.clientX - rect.left, ev.clientY - rect.top);
+      dragStartX = ev.clientX;
+      dragStartY = ev.clientY;
+      movedDuringDrag = false;
+      const hit = findNodeAt(w.x, w.y);
+      if (hit) {
+        draggingNode = hit;
+      } else {
+        panning = true;
+      }
+    });
+
+    window.addEventListener('mousemove', (ev) => {
+      const rect = canvas.getBoundingClientRect();
+      const sx = ev.clientX - rect.left;
+      const sy = ev.clientY - rect.top;
+      if (draggingNode) {
+        movedDuringDrag = true;
+        const w = screenToWorld(sx, sy);
+        draggingNode.x = w.x;
+        draggingNode.y = w.y;
+        draw();
+      } else if (panning) {
+        const dx = ev.clientX - dragStartX;
+        const dy = ev.clientY - dragStartY;
+        if (Math.abs(dx) > 2 || Math.abs(dy) > 2) movedDuringDrag = true;
+        camX -= dx / camZoom;
+        camY -= dy / camZoom;
+        dragStartX = ev.clientX;
+        dragStartY = ev.clientY;
+        draw();
+      } else {
+        const w = screenToWorld(sx, sy);
+        const hit = findNodeAt(w.x, w.y);
+        const nextHover = hit ? hit.id : null;
+        if (nextHover !== hoveredNodeId) {
+          hoveredNodeId = nextHover;
+          canvas.style.cursor = hit ? 'pointer' : 'grab';
+          draw();
+        }
+      }
+    });
+
+    window.addEventListener('mouseup', (ev) => {
+      if (!movedDuringDrag && ev.target === canvas) {
+        const rect = canvas.getBoundingClientRect();
+        const w = screenToWorld(ev.clientX - rect.left, ev.clientY - rect.top);
+        const hitNode = findNodeAt(w.x, w.y);
+        if (hitNode) {
+          inspectNode(hitNode);
+        } else {
+          const hitEdge = findEdgeAt(w.x, w.y);
+          if (hitEdge) inspectEdge(hitEdge);
+        }
+      }
+      draggingNode = null;
+      panning = false;
+    });
+
+    canvas.addEventListener('wheel', (ev) => {
+      ev.preventDefault();
+      const factor = ev.deltaY < 0 ? 1.12 : 0.89;
+      camZoom = Math.min(4, Math.max(0.15, camZoom * factor));
+      draw();
+    }, { passive: false });
+
+    searchInput.addEventListener('input', () => {
+      searchTerm = searchInput.value.trim().toLowerCase();
+      if (searchTerm) {
+        const match = visibleNodes().find(matchesSearch);
+        if (match) {
+          camX = match.x;
+          camY = match.y;
+        }
+      }
+      draw();
+    });
+
+    document.getElementById('fitBtn').addEventListener('click', fitView);
+    document.getElementById('reheatBtn').addEventListener('click', () => { simEnergy = 1.0; });
+    document.getElementById('refreshBtn').addEventListener('click', loadGraph);
+
+    async function executeCypherBox() {
+      const stmt = cypherInput.value.trim();
+      if (!stmt) return;
+      cypherStatus.textContent = 'Running...';
+      cypherResults.textContent = '';
+      try {
+        const json = await runQuery(stmt);
+        const fields = (json.data && json.data.fields) || [];
+        const values = (json.data && json.data.values) || [];
+        const ms = json.timings && typeof json.timings.elapsed_ms === 'number'
+          ? ` (${json.timings.elapsed_ms.toFixed(2)} ms)` : '';
+        cypherStatus.textContent = `${values.length} row(s)${ms}`;
+
+        if (!fields.length) return;
+        const table = document.createElement('table');
+        const thead = document.createElement('thead');
+        const hr = document.createElement('tr');
+        for (const f of fields) {
+          const th = document.createElement('th');
+          th.textContent = f;
+          hr.appendChild(th);
+        }
+        thead.appendChild(hr);
+        table.appendChild(thead);
+
+        const tbody = document.createElement('tbody');
+        for (const row of values) {
+          const tr = document.createElement('tr');
+          for (const cell of row) {
+            const td = document.createElement('td');
+            td.textContent = typeof cell === 'string' ? cell : JSON.stringify(cell);
+            tr.appendChild(td);
+          }
+          tbody.appendChild(tr);
+        }
+        table.appendChild(tbody);
+        cypherResults.appendChild(table);
+      } catch (err) {
+        cypherStatus.textContent = '';
+        const div = document.createElement('div');
+        div.className = 'error';
+        div.textContent = err.message;
+        cypherResults.appendChild(div);
+      }
+    }
+
+    document.getElementById('runCypherBtn').addEventListener('click', executeCypherBox);
+    cypherInput.addEventListener('keydown', (ev) => {
+      if ((ev.ctrlKey || ev.metaKey) && ev.key === 'Enter') {
+        ev.preventDefault();
+        executeCypherBox();
+      }
+    });
+
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+    loadMeta();
+    loadGraph();
+    animate();
+  </script>
+</body>
+</html>
