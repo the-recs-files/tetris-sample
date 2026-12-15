@@ -150,8 +150,23 @@
 
     .workspace {
       display: grid;
-      grid-template-columns: 1fr 360px;
+      grid-template-columns: minmax(220px, 1fr) 6px var(--sidebar-width, 360px);
       min-height: 0;
+    }
+
+    .resizer {
+      background: var(--border);
+      cursor: col-resize;
+      position: relative;
+      user-select: none;
+      touch-action: none;
+      transition: background 0.12s ease;
+    }
+    .resizer:hover,
+    .resizer.dragging,
+    .resizer:focus-visible {
+      background: var(--accent);
+      outline: none;
     }
 
     .stage-col {
@@ -240,11 +255,11 @@
     .error { color: var(--danger); font-size: 12px; }
 
     aside {
-      border-left: 1px solid var(--border);
       background: var(--panel);
       display: flex;
       flex-direction: column;
       min-height: 0;
+      min-width: 0;
       overflow: auto;
       padding: 12px 14px;
       gap: 12px;
@@ -329,6 +344,9 @@
         grid-template-columns: 1fr;
         grid-template-rows: 1fr 260px;
       }
+      .resizer {
+        display: none;
+      }
       aside {
         border-left: none;
         border-top: 1px solid var(--border);
@@ -368,6 +386,16 @@
           <div id="cypherResults" class="cypher-results"></div>
         </section>
       </div>
+
+      <div
+        id="resizer"
+        class="resizer"
+        role="separator"
+        aria-orientation="vertical"
+        aria-label="Resize inspector sidebar"
+        tabindex="0"
+        title="Drag to resize sidebar (double-click to reset)"
+      ></div>
 
       <aside id="inspector" aria-label="Selection inspector">
         <h2>Inspector</h2>
@@ -1010,6 +1038,49 @@
       if ((ev.ctrlKey || ev.metaKey) && ev.key === 'Enter') {
         ev.preventDefault();
         executeCypherBox();
+      }
+    });
+
+    const workspace = document.querySelector('.workspace');
+    const resizer = document.getElementById('resizer');
+    let sidebarWidth = 360;
+
+    function setSidebarWidth(px) {
+      const maxW = Math.max(320, workspace.clientWidth - 240);
+      sidebarWidth = Math.round(Math.min(maxW, Math.max(220, px)));
+      workspace.style.setProperty('--sidebar-width', sidebarWidth + 'px');
+      resizeCanvas();
+    }
+
+    resizer.addEventListener('pointerdown', (ev) => {
+      ev.preventDefault();
+      resizer.classList.add('dragging');
+      resizer.setPointerCapture(ev.pointerId);
+    });
+
+    resizer.addEventListener('pointermove', (ev) => {
+      if (!resizer.classList.contains('dragging')) return;
+      const rect = workspace.getBoundingClientRect();
+      setSidebarWidth(rect.right - ev.clientX);
+    });
+
+    function stopResize(ev) {
+      if (!resizer.classList.contains('dragging')) return;
+      resizer.classList.remove('dragging');
+      if (resizer.hasPointerCapture(ev.pointerId)) {
+        resizer.releasePointerCapture(ev.pointerId);
+      }
+    }
+    resizer.addEventListener('pointerup', stopResize);
+    resizer.addEventListener('pointercancel', stopResize);
+    resizer.addEventListener('dblclick', () => setSidebarWidth(360));
+    resizer.addEventListener('keydown', (ev) => {
+      if (ev.key === 'ArrowLeft') {
+        ev.preventDefault();
+        setSidebarWidth(sidebarWidth + 30);
+      } else if (ev.key === 'ArrowRight') {
+        ev.preventDefault();
+        setSidebarWidth(sidebarWidth - 30);
       }
     });
 
