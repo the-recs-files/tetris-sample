@@ -1,0 +1,3074 @@
+{
+  "meta": {
+    "project": "the-recs-files: Tetris",
+    "repo_url": "https://github.com/the-recs-files/tetris-sample",
+    "branch": "congruence",
+    "store_branch": "records-store",
+    "vision": "A player launches a command-line Tetris game in a terminal and plays a complete,\nresponsive session of classic falling-block Tetris\u2014moving, rotating, and\ndropping the seven standard tetrominoes on a 10x20 playfield, clearing completed\nlines for points as gravity speeds up, until a newly spawned piece can no longer\nfit\u2014with zero external dependencies beyond Python 3's standard library.",
+    "exported_at": "2026-12-16T23:17:11.057263+00:00",
+    "record_count": 21,
+    "edge_count": 66,
+    "citation_count": 361
+  },
+  "nodes": [
+    {
+      "id": "ADR-1",
+      "kind": "ADR",
+      "title": "Build the game in Python 3 stdlib and curses with a pure-logic engine",
+      "status": "Accepted",
+      "text": "** Context\nThe game must run as a command-line application in a terminal with zero external dependencies beyond Python 3's standard library. Terminal rendering with curses requires an interactive TTY and wall-clock timing, which makes automated testing fragile if game rules are coupled to terminal I/O. We could embed game rules directly in the curses event loop, or separate a pure-logic engine from a thin curses terminal adapter.\n** Decision\nWe will implement the game using only Python 3's standard library and curses, separating a pure-logic engine that transforms [[UL-8][game state]] deterministically from a thin terminal rendering and input adapter.\n** Consequences\nThe application runs in any environment with Python 3 and curses with no third-party dependencies. All game rules, collision checks, rotations, line clears, scoring, and top-out detection are verified deterministically with unittest without requiring a live terminal. Terminal-specific concerns such as non-blocking input, color pairs, and window size checks remain isolated in the adapter.",
+      "recorded_at": "2026-12-14T19:47:55.593119683Z",
+      "sections": [
+        {
+          "key": "Context",
+          "kind": "Section",
+          "order": 0,
+          "text": "The game must run as a command-line application in a terminal with zero external dependencies beyond Python 3's standard library. Terminal rendering with curses requires an interactive TTY and wall-clock timing, which makes automated testing fragile if game rules are coupled to terminal I/O. We could embed game rules directly in the curses event loop, or separate a pure-logic engine from a thin curses terminal adapter."
+        },
+        {
+          "key": "Decision",
+          "kind": "Section",
+          "order": 1,
+          "text": "We will implement the game using only Python 3's standard library and curses, separating a pure-logic engine that transforms [[UL-8][game state]] deterministically from a thin terminal rendering and input adapter."
+        },
+        {
+          "key": "Consequences",
+          "kind": "Section",
+          "order": 2,
+          "text": "The application runs in any environment with Python 3 and curses with no third-party dependencies. All game rules, collision checks, rotations, line clears, scoring, and top-out detection are verified deterministically with unittest without requiring a live terminal. Terminal-specific concerns such as non-blocking input, color pairs, and window size checks remain isolated in the adapter."
+        }
+      ],
+      "citations": [
+        {
+          "file": "src/tetris/__main__.py",
+          "line": 2,
+          "text": "ADR-1 \u00a7Decision: Build the game in Python 3 stdlib and curses with a pure-logic engine",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/cli.py",
+          "line": 1,
+          "text": "ADR-1 \u00a7Decision, \u00a7Consequences: Build the game in Python 3 stdlib and curses with a pure-logic engine",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/cli.py",
+          "line": 87,
+          "text": "ADR-1 \u00a7Consequences: Build the game in Python 3 stdlib and curses with a pure-logic engine",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/engine.py",
+          "line": 1,
+          "text": "ADR-1 \u00a7Decision: Build the game in Python 3 stdlib and curses with a pure-logic engine",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/pieces.py",
+          "line": 1,
+          "text": "ADR-1 \u00a7Decision: Build the game in Python 3 stdlib and curses with a pure-logic engine",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/renderer.py",
+          "line": 1,
+          "text": "ADR-1 \u00a7Decision: Build the game in Python 3 stdlib and curses with a pure-logic engine",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/renderer.py",
+          "line": 26,
+          "text": "ADR-1 \u00a7Consequences: Build the game in Python 3 stdlib and curses with a pure-logic engine",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/renderer.py",
+          "line": 54,
+          "text": "ADR-1 \u00a7Consequences: Build the game in Python 3 stdlib and curses with a pure-logic engine",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/renderer.py",
+          "line": 117,
+          "text": "ADR-1 \u00a7Consequences: Build the game in Python 3 stdlib and curses with a pure-logic engine",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/state.py",
+          "line": 1,
+          "text": "ADR-1 \u00a7Decision: Build the game in Python 3 stdlib and curses with a pure-logic engine",
+          "kind": "code"
+        },
+        {
+          "file": "tests/test_cli.py",
+          "line": 223,
+          "text": "ADR-1 \u00a7Consequences: Build the game in Python 3 stdlib and curses with a pure-logic engine",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_cli.py",
+          "line": 230,
+          "text": "ADR-1 \u00a7Consequences: Build the game in Python 3 stdlib and curses with a pure-logic engine",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_cli.py",
+          "line": 236,
+          "text": "ADR-1 \u00a7Consequences: Build the game in Python 3 stdlib and curses with a pure-logic engine",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_cli.py",
+          "line": 238,
+          "text": "ADR-1 \u00a7Consequences: Build the game in Python 3 stdlib and curses with a pure-logic engine",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_movement.py",
+          "line": 125,
+          "text": "ADR-1 \u00a7Consequences: Build the game in Python 3 stdlib and curses with a pure-logic engine",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_renderer.py",
+          "line": 269,
+          "text": "ADR-1 \u00a7Consequences: Build the game in Python 3 stdlib and curses with a pure-logic engine",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_renderer.py",
+          "line": 272,
+          "text": "ADR-1 \u00a7Consequences: Build the game in Python 3 stdlib and curses with a pure-logic engine",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_renderer.py",
+          "line": 286,
+          "text": "ADR-1 \u00a7Consequences: Build the game in Python 3 stdlib and curses with a pure-logic engine",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_renderer.py",
+          "line": 292,
+          "text": "ADR-1 \u00a7Consequences: Build the game in Python 3 stdlib and curses with a pure-logic engine",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_renderer.py",
+          "line": 298,
+          "text": "ADR-1 \u00a7Consequences: Build the game in Python 3 stdlib and curses with a pure-logic engine",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_renderer.py",
+          "line": 310,
+          "text": "ADR-1 \u00a7Consequences: Build the game in Python 3 stdlib and curses with a pure-logic engine",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_renderer.py",
+          "line": 332,
+          "text": "ADR-1 \u00a7Consequences: Build the game in Python 3 stdlib and curses with a pure-logic engine",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_renderer.py",
+          "line": 347,
+          "text": "ADR-1 \u00a7Consequences: Build the game in Python 3 stdlib and curses with a pure-logic engine",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_renderer.py",
+          "line": 349,
+          "text": "ADR-1 \u00a7Consequences: Build the game in Python 3 stdlib and curses with a pure-logic engine",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_renderer.py",
+          "line": 355,
+          "text": "ADR-1 \u00a7Consequences: Build the game in Python 3 stdlib and curses with a pure-logic engine",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_state.py",
+          "line": 111,
+          "text": "ADR-1 \u00a7Decision: Build the game in Python 3 stdlib and curses with a pure-logic engine",
+          "kind": "test"
+        }
+      ]
+    },
+    {
+      "id": "BC-1",
+      "kind": "BC",
+      "title": "Tetris",
+      "status": "Accepted",
+      "text": "Serves a player of a command-line falling-block game, giving them a session of moving, rotating, and dropping tetrominoes on a playfield to clear lines and score points.",
+      "recorded_at": "2026-12-14T19:47:55.593119683Z",
+      "sections": [],
+      "citations": []
+    },
+    {
+      "id": "BR-1",
+      "kind": "BR",
+      "title": "A piece cannot overlap walls, floor, or locked cells",
+      "status": "Accepted",
+      "text": "Rule: Every block of the [[UL-3][active piece]] stays within columns zero through nine and above row twenty of the [[UL-1][playfield]] and never occupies a cell already filled by a locked block.\n\n1. The one where the active piece moves into empty cells within bounds\nGiven an empty playfield and an O-piece at row 0, column 4\nWhen the piece shifts one column left to column 3\nThen all four blocks lie in columns 3 and 4 and rows 0 and 1, which are empty and in bounds, so the position is valid\n\n2. The one where the active piece would cross a wall, the floor, or a locked cell\nGiven an O-piece at row 18, column 0\nWhen the piece attempts to shift left to column -1 or down to row 19\nThen a block would leave columns 0..9 or reach row 20, so the position is invalid and rejected",
+      "recorded_at": "2026-12-14T19:47:55.593119683Z",
+      "sections": [
+        {
+          "key": "1",
+          "kind": "Example",
+          "order": 0,
+          "text": "The one where the active piece moves into empty cells within bounds\nGiven an empty playfield and an O-piece at row 0, column 4\nWhen the piece shifts one column left to column 3\nThen all four blocks lie in columns 3 and 4 and rows 0 and 1, which are empty and in bounds, so the position is valid"
+        },
+        {
+          "key": "2",
+          "kind": "Example",
+          "order": 1,
+          "text": "The one where the active piece would cross a wall, the floor, or a locked cell\nGiven an O-piece at row 18, column 0\nWhen the piece attempts to shift left to column -1 or down to row 19\nThen a block would leave columns 0..9 or reach row 20, so the position is invalid and rejected"
+        }
+      ],
+      "citations": [
+        {
+          "file": "src/tetris/engine.py",
+          "line": 44,
+          "text": "BR-1 \u00a7Rule: A piece cannot overlap walls, floor, or locked cells",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/engine.py",
+          "line": 73,
+          "text": "BR-1 \u00a7Rule: A piece cannot overlap walls, floor, or locked cells",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/engine.py",
+          "line": 91,
+          "text": "BR-1 \u00a7Rule: A piece cannot overlap walls, floor, or locked cells",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/pieces.py",
+          "line": 17,
+          "text": "BR-1 \u00a71, \u00a72: A piece cannot overlap walls, floor, or locked cells",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/state.py",
+          "line": 56,
+          "text": "BR-1 \u00a7Rule, \u00a71, \u00a72: A piece cannot overlap walls, floor, or locked cells",
+          "kind": "code"
+        },
+        {
+          "file": "tests/test_engine_movement.py",
+          "line": 135,
+          "text": "BR-1 \u00a71: A piece cannot overlap walls, floor, or locked cells",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_movement.py",
+          "line": 154,
+          "text": "BR-1 \u00a72: A piece cannot overlap walls, floor, or locked cells",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_movement.py",
+          "line": 162,
+          "text": "BR-1 \u00a72: A piece cannot overlap walls, floor, or locked cells",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_movement.py",
+          "line": 176,
+          "text": "BR-1 \u00a72: A piece cannot overlap walls, floor, or locked cells",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_movement.py",
+          "line": 182,
+          "text": "BR-1 \u00a72: A piece cannot overlap walls, floor, or locked cells",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_movement.py",
+          "line": 207,
+          "text": "BR-1 \u00a72: A piece cannot overlap walls, floor, or locked cells",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_movement.py",
+          "line": 222,
+          "text": "BR-1 \u00a72: A piece cannot overlap walls, floor, or locked cells",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_movement.py",
+          "line": 258,
+          "text": "BR-1 \u00a7Rule: A piece cannot overlap walls, floor, or locked cells",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_pieces.py",
+          "line": 107,
+          "text": "BR-1 \u00a71: A piece cannot overlap walls, floor, or locked cells",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_pieces.py",
+          "line": 113,
+          "text": "BR-1 \u00a71: A piece cannot overlap walls, floor, or locked cells",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_state.py",
+          "line": 182,
+          "text": "BR-1 \u00a71: A piece cannot overlap walls, floor, or locked cells",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_state.py",
+          "line": 187,
+          "text": "BR-1 \u00a71: A piece cannot overlap walls, floor, or locked cells",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_state.py",
+          "line": 195,
+          "text": "BR-1 \u00a7Rule: A piece cannot overlap walls, floor, or locked cells",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_state.py",
+          "line": 200,
+          "text": "BR-1 \u00a72: A piece cannot overlap walls, floor, or locked cells",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_state.py",
+          "line": 205,
+          "text": "BR-1 \u00a72: A piece cannot overlap walls, floor, or locked cells",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_state.py",
+          "line": 215,
+          "text": "BR-1 \u00a72: A piece cannot overlap walls, floor, or locked cells",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_state.py",
+          "line": 220,
+          "text": "BR-1 \u00a7Rule: A piece cannot overlap walls, floor, or locked cells",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_state.py",
+          "line": 226,
+          "text": "BR-1 \u00a72: A piece cannot overlap walls, floor, or locked cells",
+          "kind": "test"
+        }
+      ]
+    },
+    {
+      "id": "BR-2",
+      "kind": "BR",
+      "title": "Pieces are drawn from a shuffled seven-bag of standard tetrominoes",
+      "status": "Accepted",
+      "text": "Rule: Every [[UL-2][tetromino]] is drawn in order from a [[UL-4][bag]] containing one copy of each of the seven standard shapes (I, O, T, S, Z, J, L), refilled with a freshly shuffled set of all seven whenever empty.\n\n1. The one where seven consecutive pieces are drawn from a fresh bag\nGiven a newly initialized bag\nWhen seven pieces are drawn in sequence\nThen the seven drawn pieces contain each of I, O, T, S, Z, J, and L exactly once\n\n2. The one where an eighth piece is drawn after the bag empties\nGiven a bag from which all seven pieces have already been drawn\nWhen an eighth piece is drawn\nThen a new shuffled bag of all seven standard shapes is created and its first piece is dealt",
+      "recorded_at": "2026-12-14T19:47:55.593119683Z",
+      "sections": [
+        {
+          "key": "1",
+          "kind": "Example",
+          "order": 0,
+          "text": "The one where seven consecutive pieces are drawn from a fresh bag\nGiven a newly initialized bag\nWhen seven pieces are drawn in sequence\nThen the seven drawn pieces contain each of I, O, T, S, Z, J, and L exactly once"
+        },
+        {
+          "key": "2",
+          "kind": "Example",
+          "order": 1,
+          "text": "The one where an eighth piece is drawn after the bag empties\nGiven a bag from which all seven pieces have already been drawn\nWhen an eighth piece is drawn\nThen a new shuffled bag of all seven standard shapes is created and its first piece is dealt"
+        }
+      ],
+      "citations": [
+        {
+          "file": "src/tetris/engine.py",
+          "line": 21,
+          "text": "BR-2 \u00a7Rule: Pieces are drawn from a shuffled seven-bag of standard tetrominoes",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/engine.py",
+          "line": 142,
+          "text": "BR-2 \u00a7Rule: Pieces are drawn from a shuffled seven-bag of standard tetrominoes",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/pieces.py",
+          "line": 76,
+          "text": "BR-2 \u00a7Rule, \u00a71: Pieces are drawn from a shuffled seven-bag of standard tetrominoes",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/pieces.py",
+          "line": 84,
+          "text": "BR-2 \u00a7Rule, \u00a71, \u00a72: Pieces are drawn from a shuffled seven-bag of standard tetrominoes",
+          "kind": "code"
+        },
+        {
+          "file": "tests/test_engine_movement.py",
+          "line": 106,
+          "text": "BR-2 \u00a71: Pieces are drawn from a shuffled seven-bag of standard tetrominoes",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_movement.py",
+          "line": 112,
+          "text": "BR-2 \u00a71: Pieces are drawn from a shuffled seven-bag of standard tetrominoes",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_movement.py",
+          "line": 119,
+          "text": "BR-2 \u00a71: Pieces are drawn from a shuffled seven-bag of standard tetrominoes",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_rules.py",
+          "line": 183,
+          "text": "BR-2 \u00a7Rule: Pieces are drawn from a shuffled seven-bag of standard tetrominoes",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_rules.py",
+          "line": 189,
+          "text": "BR-2 \u00a7Rule: Pieces are drawn from a shuffled seven-bag of standard tetrominoes",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_rules.py",
+          "line": 295,
+          "text": "BR-2 \u00a72: Pieces are drawn from a shuffled seven-bag of standard tetrominoes",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_pieces.py",
+          "line": 157,
+          "text": "BR-2 \u00a71: Pieces are drawn from a shuffled seven-bag of standard tetrominoes",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_pieces.py",
+          "line": 163,
+          "text": "BR-2 \u00a71: Pieces are drawn from a shuffled seven-bag of standard tetrominoes",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_pieces.py",
+          "line": 169,
+          "text": "BR-2 \u00a7Rule: Pieces are drawn from a shuffled seven-bag of standard tetrominoes",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_pieces.py",
+          "line": 175,
+          "text": "BR-2 \u00a7Rule: Pieces are drawn from a shuffled seven-bag of standard tetrominoes",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_pieces.py",
+          "line": 188,
+          "text": "BR-2 \u00a72: Pieces are drawn from a shuffled seven-bag of standard tetrominoes",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_pieces.py",
+          "line": 194,
+          "text": "BR-2 \u00a72: Pieces are drawn from a shuffled seven-bag of standard tetrominoes",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_pieces.py",
+          "line": 200,
+          "text": "BR-2 \u00a72: Pieces are drawn from a shuffled seven-bag of standard tetrominoes",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_pieces.py",
+          "line": 206,
+          "text": "BR-2 \u00a7Rule: Pieces are drawn from a shuffled seven-bag of standard tetrominoes",
+          "kind": "test"
+        }
+      ]
+    },
+    {
+      "id": "BR-3",
+      "kind": "BR",
+      "title": "Movement shifts one cell and rotation applies wall kicks",
+      "status": "Accepted",
+      "text": "Rule: Horizontal movement shifts the [[UL-3][active piece]] by one column, soft drop shifts it down one row, hard drop moves it to the lowest valid row, and ninety-degree rotation tests horizontal kick offsets 0, -1, +1, -2, +2 against [[BR-1]] on the [[UL-1][playfield]], leaving the piece unchanged if no offset is valid.\n\n1. The one where a rotation near a wall succeeds via a wall kick\nGiven an I-piece oriented vertically against the right wall at column 9\nWhen the player rotates the piece clockwise\nThen offset 0 crosses the right wall, so a negative horizontal kick shifts it inside the playfield into a valid horizontal orientation\n\n2. The one where a rotation is blocked at every kick offset\nGiven a T-piece surrounded by locked blocks such that no horizontal kick offset fits\nWhen the player rotates the piece clockwise\nThen every offset fails collision checking and the piece keeps its previous position and orientation",
+      "recorded_at": "2026-12-14T19:47:55.593119683Z",
+      "sections": [
+        {
+          "key": "1",
+          "kind": "Example",
+          "order": 0,
+          "text": "The one where a rotation near a wall succeeds via a wall kick\nGiven an I-piece oriented vertically against the right wall at column 9\nWhen the player rotates the piece clockwise\nThen offset 0 crosses the right wall, so a negative horizontal kick shifts it inside the playfield into a valid horizontal orientation"
+        },
+        {
+          "key": "2",
+          "kind": "Example",
+          "order": 1,
+          "text": "The one where a rotation is blocked at every kick offset\nGiven a T-piece surrounded by locked blocks such that no horizontal kick offset fits\nWhen the player rotates the piece clockwise\nThen every offset fails collision checking and the piece keeps its previous position and orientation"
+        }
+      ],
+      "citations": [
+        {
+          "file": "src/tetris/engine.py",
+          "line": 8,
+          "text": "BR-3 \u00a7Rule: Movement shifts one cell and rotation applies wall kicks",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/engine.py",
+          "line": 43,
+          "text": "BR-3 \u00a7Rule: Movement shifts one cell and rotation applies wall kicks",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/engine.py",
+          "line": 61,
+          "text": "BR-3 \u00a7Rule: Movement shifts one cell and rotation applies wall kicks",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/engine.py",
+          "line": 66,
+          "text": "BR-3 \u00a7Rule: Movement shifts one cell and rotation applies wall kicks",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/engine.py",
+          "line": 71,
+          "text": "BR-3 \u00a7Rule: Movement shifts one cell and rotation applies wall kicks",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/engine.py",
+          "line": 90,
+          "text": "BR-3 \u00a7Rule, \u00a71, \u00a72: Movement shifts one cell and rotation applies wall kicks",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/engine.py",
+          "line": 115,
+          "text": "BR-3 \u00a7Rule, \u00a71, \u00a72: Movement shifts one cell and rotation applies wall kicks",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/engine.py",
+          "line": 120,
+          "text": "BR-3 \u00a7Rule, \u00a71, \u00a72: Movement shifts one cell and rotation applies wall kicks",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/engine.py",
+          "line": 198,
+          "text": "BR-3 \u00a7Rule: Movement shifts one cell and rotation applies wall kicks",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/pieces.py",
+          "line": 10,
+          "text": "BR-3 \u00a71: Movement shifts one cell and rotation applies wall kicks",
+          "kind": "code"
+        },
+        {
+          "file": "tests/test_engine_movement.py",
+          "line": 68,
+          "text": "BR-3 \u00a7Rule: Movement shifts one cell and rotation applies wall kicks",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_movement.py",
+          "line": 136,
+          "text": "BR-3 \u00a7Rule: Movement shifts one cell and rotation applies wall kicks",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_movement.py",
+          "line": 143,
+          "text": "BR-3 \u00a7Rule: Movement shifts one cell and rotation applies wall kicks",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_movement.py",
+          "line": 192,
+          "text": "BR-3 \u00a7Rule: Movement shifts one cell and rotation applies wall kicks",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_movement.py",
+          "line": 239,
+          "text": "BR-3 \u00a71: Movement shifts one cell and rotation applies wall kicks",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_movement.py",
+          "line": 246,
+          "text": "BR-3 \u00a71: Movement shifts one cell and rotation applies wall kicks",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_movement.py",
+          "line": 252,
+          "text": "BR-3 \u00a71: Movement shifts one cell and rotation applies wall kicks",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_movement.py",
+          "line": 281,
+          "text": "BR-3 \u00a7Rule: Movement shifts one cell and rotation applies wall kicks",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_movement.py",
+          "line": 287,
+          "text": "BR-3 \u00a7Rule: Movement shifts one cell and rotation applies wall kicks",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_movement.py",
+          "line": 302,
+          "text": "BR-3 \u00a7Rule: Movement shifts one cell and rotation applies wall kicks",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_movement.py",
+          "line": 308,
+          "text": "BR-3 \u00a7Rule: Movement shifts one cell and rotation applies wall kicks",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_movement.py",
+          "line": 325,
+          "text": "BR-3 \u00a72: Movement shifts one cell and rotation applies wall kicks",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_movement.py",
+          "line": 374,
+          "text": "BR-3 \u00a7Rule: Movement shifts one cell and rotation applies wall kicks",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_rules.py",
+          "line": 351,
+          "text": "BR-3 \u00a7Rule: Movement shifts one cell and rotation applies wall kicks",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_pieces.py",
+          "line": 77,
+          "text": "BR-3 \u00a71: Movement shifts one cell and rotation applies wall kicks",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_pieces.py",
+          "line": 93,
+          "text": "BR-3 \u00a7Rule: Movement shifts one cell and rotation applies wall kicks",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_pieces.py",
+          "line": 99,
+          "text": "BR-3 \u00a7Rule: Movement shifts one cell and rotation applies wall kicks",
+          "kind": "test"
+        }
+      ]
+    },
+    {
+      "id": "BR-4",
+      "kind": "BR",
+      "title": "Gravity advances the active piece on a level-dependent interval",
+      "status": "Accepted",
+      "text": "Rule: Each [[UL-6][gravity tick]] advances the [[UL-3][active piece]] down one row on an interval of max(0.10, 0.80 - (level - 1) * 0.07) seconds, where level equals 1 plus the integer quotient of total rows removed by [[UL-5][line clear]] divided by ten.\n\n1. The one where the player is on level one\nGiven a session with 0 to 9 cleared lines\nWhen the gravity interval is computed\nThen the level is 1 and gravity ticks every 0.80 seconds\n\n2. The one where clearing ten lines increases the level and speeds up gravity\nGiven a session with 10 cleared lines\nWhen the gravity interval is computed\nThen the level is 2 and gravity ticks every 0.73 seconds",
+      "recorded_at": "2026-12-14T19:47:55.593119683Z",
+      "sections": [
+        {
+          "key": "1",
+          "kind": "Example",
+          "order": 0,
+          "text": "The one where the player is on level one\nGiven a session with 0 to 9 cleared lines\nWhen the gravity interval is computed\nThen the level is 1 and gravity ticks every 0.80 seconds"
+        },
+        {
+          "key": "2",
+          "kind": "Example",
+          "order": 1,
+          "text": "The one where clearing ten lines increases the level and speeds up gravity\nGiven a session with 10 cleared lines\nWhen the gravity interval is computed\nThen the level is 2 and gravity ticks every 0.73 seconds"
+        }
+      ],
+      "citations": [
+        {
+          "file": "src/tetris/cli.py",
+          "line": 120,
+          "text": "BR-4 \u00a7Rule: Gravity advances the active piece on a level-dependent interval",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/engine.py",
+          "line": 15,
+          "text": "BR-4 \u00a7Rule, \u00a71, \u00a72: Gravity advances the active piece on a level-dependent interval",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/engine.py",
+          "line": 141,
+          "text": "BR-4 \u00a7Rule, \u00a71, \u00a72: Gravity advances the active piece on a level-dependent interval",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/engine.py",
+          "line": 227,
+          "text": "BR-4 \u00a7Rule: Gravity advances the active piece on a level-dependent interval",
+          "kind": "code"
+        },
+        {
+          "file": "tests/test_cli.py",
+          "line": 277,
+          "text": "BR-4 \u00a7Rule: Gravity advances the active piece on a level-dependent interval",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_rules.py",
+          "line": 63,
+          "text": "BR-4 \u00a71: Gravity advances the active piece on a level-dependent interval",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_rules.py",
+          "line": 70,
+          "text": "BR-4 \u00a72: Gravity advances the active piece on a level-dependent interval",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_rules.py",
+          "line": 77,
+          "text": "BR-4 \u00a7Rule: Gravity advances the active piece on a level-dependent interval",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_rules.py",
+          "line": 84,
+          "text": "BR-4 \u00a7Rule: Gravity advances the active piece on a level-dependent interval",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_rules.py",
+          "line": 321,
+          "text": "BR-4 \u00a72: Gravity advances the active piece on a level-dependent interval",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_rules.py",
+          "line": 409,
+          "text": "BR-4 \u00a7Rule: Gravity advances the active piece on a level-dependent interval",
+          "kind": "test"
+        }
+      ]
+    },
+    {
+      "id": "BR-5",
+      "kind": "BR",
+      "title": "A piece that cannot descend locks, clears filled rows, and awards points",
+      "status": "Accepted",
+      "text": "Rule: When an [[UL-3][active piece]] cannot descend further under [[BR-1]] or completes a hard drop, its blocks lock into the [[UL-1][playfield]], every completely filled row is removed in a [[UL-5][line clear]], and points are awarded as 100, 300, 500, or 800 multiplied by the current level from [[BR-4]] for 1, 2, 3, or 4 cleared rows respectively.\n\n1. The one where locking a piece completes two rows at level two\nGiven a playfield at level 2 where rows 18 and 19 each have eight locked cells and the active piece fills the remaining two cells in both rows\nWhen the active piece locks\nThen rows 18 and 19 are removed, all rows above shift down by two with two empty rows inserted at the top, and 600 points are added to the score\n\n2. The one where locking a piece completes no rows\nGiven a playfield where locking the active piece leaves at least one empty cell in every row\nWhen the active piece locks\nThen no rows are removed and zero line-clear points are added to the score",
+      "recorded_at": "2026-12-14T19:47:55.593119683Z",
+      "sections": [
+        {
+          "key": "1",
+          "kind": "Example",
+          "order": 0,
+          "text": "The one where locking a piece completes two rows at level two\nGiven a playfield at level 2 where rows 18 and 19 each have eight locked cells and the active piece fills the remaining two cells in both rows\nWhen the active piece locks\nThen rows 18 and 19 are removed, all rows above shift down by two with two empty rows inserted at the top, and 600 points are added to the score"
+        },
+        {
+          "key": "2",
+          "kind": "Example",
+          "order": 1,
+          "text": "The one where locking a piece completes no rows\nGiven a playfield where locking the active piece leaves at least one empty cell in every row\nWhen the active piece locks\nThen no rows are removed and zero line-clear points are added to the score"
+        }
+      ],
+      "citations": [
+        {
+          "file": "src/tetris/engine.py",
+          "line": 11,
+          "text": "BR-5 \u00a7Rule: A piece that cannot descend locks, clears filled rows, and awards points",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/engine.py",
+          "line": 140,
+          "text": "BR-5 \u00a7Rule, \u00a71, \u00a72: A piece that cannot descend locks, clears filled rows, and awards points",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/engine.py",
+          "line": 228,
+          "text": "BR-5 \u00a7Rule: A piece that cannot descend locks, clears filled rows, and awards points",
+          "kind": "code"
+        },
+        {
+          "file": "tests/test_engine_rules.py",
+          "line": 93,
+          "text": "BR-5 \u00a7Rule: A piece that cannot descend locks, clears filled rows, and awards points",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_rules.py",
+          "line": 128,
+          "text": "BR-5 \u00a71: A piece that cannot descend locks, clears filled rows, and awards points",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_rules.py",
+          "line": 134,
+          "text": "BR-5 \u00a71: A piece that cannot descend locks, clears filled rows, and awards points",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_rules.py",
+          "line": 140,
+          "text": "BR-5 \u00a71: A piece that cannot descend locks, clears filled rows, and awards points",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_rules.py",
+          "line": 147,
+          "text": "BR-5 \u00a71: A piece that cannot descend locks, clears filled rows, and awards points",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_rules.py",
+          "line": 153,
+          "text": "BR-5 \u00a71: A piece that cannot descend locks, clears filled rows, and awards points",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_rules.py",
+          "line": 209,
+          "text": "BR-5 \u00a7Rule: A piece that cannot descend locks, clears filled rows, and awards points",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_rules.py",
+          "line": 230,
+          "text": "BR-5 \u00a7Rule: A piece that cannot descend locks, clears filled rows, and awards points",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_rules.py",
+          "line": 251,
+          "text": "BR-5 \u00a7Rule: A piece that cannot descend locks, clears filled rows, and awards points",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_rules.py",
+          "line": 283,
+          "text": "BR-5 \u00a72: A piece that cannot descend locks, clears filled rows, and awards points",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_rules.py",
+          "line": 289,
+          "text": "BR-5 \u00a72: A piece that cannot descend locks, clears filled rows, and awards points",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_rules.py",
+          "line": 329,
+          "text": "BR-5 \u00a7Rule: A piece that cannot descend locks, clears filled rows, and awards points",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_rules.py",
+          "line": 436,
+          "text": "BR-5 \u00a7Rule: A piece that cannot descend locks, clears filled rows, and awards points",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_rules.py",
+          "line": 443,
+          "text": "BR-5 \u00a7Rule: A piece that cannot descend locks, clears filled rows, and awards points",
+          "kind": "test"
+        }
+      ]
+    },
+    {
+      "id": "BR-6",
+      "kind": "BR",
+      "title": "A session ends in top-out when a newly spawned piece overlaps locked blocks",
+      "status": "Accepted",
+      "text": "Rule: When the next [[UL-3][active piece]] spawns at the top center of the [[UL-1][playfield]] and violates [[BR-1]] against locked blocks, [[UL-7][top-out]] occurs and the session ends.\n\n1. The one where the spawn area is clear\nGiven a playfield whose top center spawn cells are empty\nWhen a new active piece spawns\nThen the piece is placed in the playfield and the session remains active\n\n2. The one where locked blocks occupy the spawn area\nGiven a playfield with locked blocks stacked into the top center spawn cells\nWhen a new active piece spawns\nThen it overlaps a locked block, top-out is recorded, and the session ends",
+      "recorded_at": "2026-12-14T19:47:55.593119683Z",
+      "sections": [
+        {
+          "key": "1",
+          "kind": "Example",
+          "order": 0,
+          "text": "The one where the spawn area is clear\nGiven a playfield whose top center spawn cells are empty\nWhen a new active piece spawns\nThen the piece is placed in the playfield and the session remains active"
+        },
+        {
+          "key": "2",
+          "kind": "Example",
+          "order": 1,
+          "text": "The one where locked blocks occupy the spawn area\nGiven a playfield with locked blocks stacked into the top center spawn cells\nWhen a new active piece spawns\nThen it overlaps a locked block, top-out is recorded, and the session ends"
+        }
+      ],
+      "citations": [
+        {
+          "file": "src/tetris/engine.py",
+          "line": 143,
+          "text": "BR-6 \u00a7Rule, \u00a71, \u00a72: A session ends in top-out when a newly spawned piece overlaps locked blocks",
+          "kind": "code"
+        },
+        {
+          "file": "tests/test_engine_rules.py",
+          "line": 482,
+          "text": "BR-6 \u00a71: A session ends in top-out when a newly spawned piece overlaps locked blocks",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_rules.py",
+          "line": 497,
+          "text": "BR-6 \u00a72: A session ends in top-out when a newly spawned piece overlaps locked blocks",
+          "kind": "test"
+        }
+      ]
+    },
+    {
+      "id": "DD-1",
+      "kind": "DD",
+      "title": "Game state",
+      "status": "Accepted",
+      "text": "[[ADR-1 \u00a7Decision]], [[UL-8][game state]], [[UL-1][playfield]], [[UL-3][active piece]], [[UL-2][tetromino]], [[UL-4][bag]]\n#+begin_src lean\n/-- A game state holds the complete deterministic snapshot of a Tetris session. -/\nstructure GameState where\n  /-- The twenty-row by ten-column playfield grid storing locked cell shape identifiers or empty cells. -/\n  board : List (List (Option String))\n  /-- The tetromino shape identifier of the active piece. -/\n  activeShape : String\n  /-- The clockwise orientation index of the active piece from zero to three. -/\n  activeRotation : Nat\n  /-- The row coordinate of the active piece origin on the playfield. -/\n  activeRow : Int\n  /-- The column coordinate of the active piece origin on the playfield. -/\n  activeCol : Int\n  /-- The tetromino shape identifier queued to spawn next. -/\n  nextShape : String\n  /-- The remaining tetromino shape identifiers in the current seven-bag. -/\n  bag : List String\n  /-- The player's accumulated point total. -/\n  score : Nat\n  /-- The total number of completed rows cleared in the session. -/\n  lines : Nat\n  /-- The current difficulty level starting at one. -/\n  level : Nat\n  /-- Whether gravity and piece movement are currently suspended. -/\n  paused : Bool\n  /-- Whether the session has ended in top-out. -/\n  gameOver : Bool\n  /-- The playfield has exactly twenty rows. -/\n  v1 : board.length = 20\n  /-- The active piece orientation is between zero and three. -/\n  v2 : activeRotation < 4\n  /-- The difficulty level is at least one. -/\n  v3 : level \u2265 1\n#+end_src",
+      "recorded_at": "2026-12-14T19:47:55.593119683Z",
+      "sections": [
+        {
+          "key": "v1",
+          "kind": "Violation",
+          "order": 0,
+          "text": "The playfield has exactly twenty rows."
+        },
+        {
+          "key": "v2",
+          "kind": "Violation",
+          "order": 1,
+          "text": "The active piece orientation is between zero and three."
+        },
+        {
+          "key": "v3",
+          "kind": "Violation",
+          "order": 2,
+          "text": "The difficulty level is at least one."
+        }
+      ],
+      "citations": [
+        {
+          "file": "src/tetris/engine.py",
+          "line": 22,
+          "text": "DD-1 \u00a7v1, \u00a7v2, \u00a7v3: Game state",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/engine.py",
+          "line": 92,
+          "text": "DD-1 \u00a7v2: Game state",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/engine.py",
+          "line": 146,
+          "text": "DD-1 \u00a7v1, \u00a7v3: Game state",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/pieces.py",
+          "line": 8,
+          "text": "DD-1 \u00a7v2: Game state",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/pieces.py",
+          "line": 57,
+          "text": "DD-1 \u00a7v2: Game state",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/state.py",
+          "line": 7,
+          "text": "DD-1 \u00a7v1: Game state",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/state.py",
+          "line": 12,
+          "text": "DD-1 \u00a7v1: Game state",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/state.py",
+          "line": 17,
+          "text": "DD-1 \u00a7v1: Game state",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/state.py",
+          "line": 23,
+          "text": "DD-1: Game state",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/state.py",
+          "line": 40,
+          "text": "DD-1 \u00a7v1: Game state",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/state.py",
+          "line": 48,
+          "text": "DD-1 \u00a7v2: Game state",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/state.py",
+          "line": 51,
+          "text": "DD-1 \u00a7v3: Game state",
+          "kind": "code"
+        },
+        {
+          "file": "tests/test_engine_movement.py",
+          "line": 78,
+          "text": "DD-1 \u00a7v1: Game state",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_movement.py",
+          "line": 88,
+          "text": "DD-1 \u00a7v3: Game state",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_movement.py",
+          "line": 94,
+          "text": "DD-1 \u00a7v2: Game state",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_movement.py",
+          "line": 280,
+          "text": "DD-1 \u00a7v2: Game state",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_rules.py",
+          "line": 122,
+          "text": "DD-1 \u00a7v1: Game state",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_pieces.py",
+          "line": 51,
+          "text": "DD-1 \u00a7v2: Game state",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_pieces.py",
+          "line": 121,
+          "text": "DD-1 \u00a7v2: Game state",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_pieces.py",
+          "line": 127,
+          "text": "DD-1 \u00a7v2: Game state",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_state.py",
+          "line": 72,
+          "text": "DD-1 \u00a7v1: Game state",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_state.py",
+          "line": 99,
+          "text": "DD-1 \u00a7v2: Game state",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_state.py",
+          "line": 105,
+          "text": "DD-1 \u00a7v3: Game state",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_state.py",
+          "line": 121,
+          "text": "DD-1 \u00a7v1: Game state",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_state.py",
+          "line": 127,
+          "text": "DD-1 \u00a7v1: Game state",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_state.py",
+          "line": 138,
+          "text": "DD-1 \u00a7v1: Game state",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_state.py",
+          "line": 145,
+          "text": "DD-1 \u00a7v1: Game state",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_state.py",
+          "line": 153,
+          "text": "DD-1 \u00a7v2: Game state",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_state.py",
+          "line": 159,
+          "text": "DD-1 \u00a7v2: Game state",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_state.py",
+          "line": 167,
+          "text": "DD-1 \u00a7v3: Game state",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_state.py",
+          "line": 173,
+          "text": "DD-1 \u00a7v3: Game state",
+          "kind": "test"
+        }
+      ]
+    },
+    {
+      "id": "IO-1",
+      "kind": "IO",
+      "title": "Keyboard controls",
+      "status": "Accepted",
+      "text": "Each player input during a session is a single keystroke read in non-blocking mode via curses as decided in [[ADR-1 \u00a7Decision]], mapped to a command acting on the [[UL-3][active piece]] or [[UL-8][game state]].\n\nFormat: Key binding table, for terminal keyboard input during a Tetris session.\n\n    left       = KEY_LEFT | \"a\" | \"h\"\n    right      = KEY_RIGHT | \"d\" | \"l\"\n    soft-drop  = KEY_DOWN | \"s\" | \"j\"\n    rotate-cw  = KEY_UP | \"w\" | \"x\" | \"k\"\n    rotate-ccw = \"z\"\n    hard-drop  = \" \"\n    pause      = \"p\"\n    restart    = \"r\"\n    quit       = \"q\"\n\nEach field:\n- left: moves the active piece one column left. It has no default.\n- right: moves the active piece one column right. It has no default.\n- soft-drop: moves the active piece one row down and awards one point. It has no default.\n- rotate-cw: rotates the active piece ninety degrees clockwise. It has no default.\n- rotate-ccw: rotates the active piece ninety degrees counter-clockwise. It has no default.\n- hard-drop: drops the active piece to the lowest valid row, awards two points per row dropped, and locks it immediately. It has no default.\n- pause: toggles the paused flag when the session is not over. It has no default.\n- restart: resets the session to a fresh initial game state. It has no default.\n- quit: exits the application and restores the terminal. It has no default.\n\nThe writer ignores any keystroke not listed above without altering the game state.\n\nExample:\n\n    KEY_LEFT\n\nThe player moves the active piece one column to the left.\n\nExample, refused:\n\n    m\n\nThe key m is not a bound control; it is ignored and produces no command.",
+      "recorded_at": "2026-12-14T19:47:55.593119683Z",
+      "sections": [],
+      "citations": [
+        {
+          "file": "src/tetris/cli.py",
+          "line": 25,
+          "text": "IO-1: Keyboard controls",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/cli.py",
+          "line": 48,
+          "text": "IO-1: Keyboard controls",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/cli.py",
+          "line": 53,
+          "text": "IO-1: Keyboard controls",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/cli.py",
+          "line": 86,
+          "text": "IO-1: Keyboard controls",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/cli.py",
+          "line": 103,
+          "text": "IO-1: Keyboard controls",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/engine.py",
+          "line": 72,
+          "text": "IO-1: Keyboard controls",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/engine.py",
+          "line": 126,
+          "text": "IO-1: Keyboard controls",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/engine.py",
+          "line": 134,
+          "text": "IO-1: Keyboard controls",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/engine.py",
+          "line": 199,
+          "text": "IO-1: Keyboard controls",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/renderer.py",
+          "line": 38,
+          "text": "IO-1: Keyboard controls",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/renderer.py",
+          "line": 88,
+          "text": "IO-1: Keyboard controls",
+          "kind": "code"
+        },
+        {
+          "file": "tests/test_cli.py",
+          "line": 94,
+          "text": "IO-1: Keyboard controls",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_cli.py",
+          "line": 100,
+          "text": "IO-1: Keyboard controls",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_cli.py",
+          "line": 102,
+          "text": "IO-1: Keyboard controls",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_cli.py",
+          "line": 111,
+          "text": "IO-1: Keyboard controls",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_cli.py",
+          "line": 120,
+          "text": "IO-1: Keyboard controls",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_cli.py",
+          "line": 129,
+          "text": "IO-1: Keyboard controls",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_cli.py",
+          "line": 136,
+          "text": "IO-1: Keyboard controls",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_cli.py",
+          "line": 144,
+          "text": "IO-1: Keyboard controls",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_cli.py",
+          "line": 153,
+          "text": "IO-1: Keyboard controls",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_cli.py",
+          "line": 162,
+          "text": "IO-1: Keyboard controls",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_cli.py",
+          "line": 177,
+          "text": "IO-1: Keyboard controls",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_cli.py",
+          "line": 182,
+          "text": "IO-1: Keyboard controls",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_cli.py",
+          "line": 190,
+          "text": "IO-1: Keyboard controls",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_cli.py",
+          "line": 196,
+          "text": "IO-1: Keyboard controls",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_cli.py",
+          "line": 222,
+          "text": "IO-1: Keyboard controls",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_cli.py",
+          "line": 229,
+          "text": "IO-1: Keyboard controls",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_movement.py",
+          "line": 198,
+          "text": "IO-1: Keyboard controls",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_movement.py",
+          "line": 208,
+          "text": "IO-1: Keyboard controls",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_movement.py",
+          "line": 223,
+          "text": "IO-1: Keyboard controls",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_movement.py",
+          "line": 338,
+          "text": "IO-1: Keyboard controls",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_movement.py",
+          "line": 395,
+          "text": "IO-1: Keyboard controls",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_movement.py",
+          "line": 434,
+          "text": "IO-1: Keyboard controls",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_rules.py",
+          "line": 363,
+          "text": "IO-1: Keyboard controls",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_renderer.py",
+          "line": 200,
+          "text": "IO-1: Keyboard controls",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_renderer.py",
+          "line": 207,
+          "text": "IO-1: Keyboard controls",
+          "kind": "test"
+        }
+      ]
+    },
+    {
+      "id": "UC-1",
+      "kind": "UC",
+      "title": "Lock active piece and clear completed lines",
+      "status": "Accepted",
+      "text": "** Primary actor\nPlayer\n\n** Scope\nThe Tetris command-line application\n\n** Level\nSubfunction\n\n** Precondition\nThe active piece has reached a resting position or completed a hard drop.\n\n** Main success scenario\n1. The system locks the [[UL-3][active piece]] blocks into the [[UL-1][playfield]].\n2. The system removes all completely filled rows in a [[UL-5][line clear]] and adds line-clear points to the score.\n3. The system updates the total cleared lines and recalculates the current level.\n4. The system spawns the next [[UL-3][active piece]] from the [[UL-4][bag]] at the top center of the playfield.\n\n** Extensions\n4a. The newly spawned piece overlaps locked blocks in the playfield:\n    4a1. The system records [[UL-7][top-out]] and ends the session; the use case succeeds.\n\n** Business rules\n- 2: [[BR-5]]\n- 3: [[BR-4]]\n- 4: [[BR-2]]\n- 4a: [[BR-6]]",
+      "recorded_at": "2026-12-14T19:47:55.593119683Z",
+      "sections": [
+        {
+          "key": "1",
+          "kind": "Step",
+          "order": 0,
+          "text": "The system locks the [[UL-3][active piece]] blocks into the [[UL-1][playfield]]."
+        },
+        {
+          "key": "2",
+          "kind": "Step",
+          "order": 1,
+          "text": "The system removes all completely filled rows in a [[UL-5][line clear]] and adds line-clear points to the score."
+        },
+        {
+          "key": "3",
+          "kind": "Step",
+          "order": 2,
+          "text": "The system updates the total cleared lines and recalculates the current level."
+        },
+        {
+          "key": "4",
+          "kind": "Step",
+          "order": 3,
+          "text": "The system spawns the next [[UL-3][active piece]] from the [[UL-4][bag]] at the top center of the playfield."
+        },
+        {
+          "key": "4a",
+          "kind": "Extension",
+          "order": 4,
+          "text": "The newly spawned piece overlaps locked blocks in the playfield"
+        },
+        {
+          "key": "4a1",
+          "kind": "Step",
+          "order": 5,
+          "text": "The system records [[UL-7][top-out]] and ends the session; the use case succeeds."
+        }
+      ],
+      "citations": [
+        {
+          "file": "src/tetris/engine.py",
+          "line": 139,
+          "text": "UC-1 \u00a71, \u00a72, \u00a73, \u00a74, \u00a74a, \u00a74a1: Lock active piece and clear completed lines",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/pieces.py",
+          "line": 68,
+          "text": "UC-1 \u00a74: Lock active piece and clear completed lines",
+          "kind": "code"
+        },
+        {
+          "file": "tests/test_engine_rules.py",
+          "line": 159,
+          "text": "UC-1 \u00a73: Lock active piece and clear completed lines",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_rules.py",
+          "line": 165,
+          "text": "UC-1 \u00a74: Lock active piece and clear completed lines",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_rules.py",
+          "line": 171,
+          "text": "UC-1 \u00a74: Lock active piece and clear completed lines",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_rules.py",
+          "line": 177,
+          "text": "UC-1 \u00a74: Lock active piece and clear completed lines",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_rules.py",
+          "line": 272,
+          "text": "UC-1 \u00a71: Lock active piece and clear completed lines",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_rules.py",
+          "line": 315,
+          "text": "UC-1 \u00a73: Lock active piece and clear completed lines",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_rules.py",
+          "line": 322,
+          "text": "UC-1 \u00a73: Lock active piece and clear completed lines",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_rules.py",
+          "line": 328,
+          "text": "UC-1 \u00a72: Lock active piece and clear completed lines",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_rules.py",
+          "line": 498,
+          "text": "UC-1 \u00a74a, \u00a74a1: Lock active piece and clear completed lines",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_pieces.py",
+          "line": 142,
+          "text": "UC-1 \u00a74: Lock active piece and clear completed lines",
+          "kind": "test"
+        }
+      ]
+    },
+    {
+      "id": "UC-2",
+      "kind": "UC",
+      "title": "Play a game of Tetris",
+      "status": "Accepted",
+      "text": "** Primary actor\nPlayer\n\n** Scope\nThe Tetris command-line application\n\n** Level\nUser goal\n\n** Precondition\nThe player has a terminal capable of running Python 3 with curses.\n\n** Trigger\nThe player launches the Tetris command-line application.\n\n** Minimal guarantee\nThe terminal is restored cleanly to its normal mode when the application exits.\n\n** Success guarantee\nThe player plays a complete session until [[UL-7][top-out]] or quits cleanly.\n\n** Stakeholders and interests\n- i1. Player \u2013 wants responsive controls, accurate classic Tetris rules, and clear visibility of the playfield, next piece, and score.\n\n** Main success scenario\n1. The system initializes the [[UL-8][game state]] ([[DD-1]]) under [[ADR-1]] with an empty [[UL-1][playfield]], a shuffled [[UL-4][bag]], and the first [[UL-3][active piece]] spawned at the top center.\n2. The system renders the [[UI-1][terminal screen]].\n3. The system reads any pending player input ([[IO-1]]) and applies horizontal movement, rotation, soft drop, or hard drop to the [[UL-3][active piece]].\n4. When the gravity interval elapses, the system performs a [[UL-6][gravity tick]], moving the active piece down one row.\n5. The system repeats steps 2 through 4 until the session ends.\n\n** Extensions\n3a. The player presses hard drop:\n    3a1. The system drops the active piece to the lowest valid row, awards hard-drop points, and [[UC-1][locks the active piece and clears completed lines]]; continue at step 2.\n3b. The player toggles pause:\n    3b1. The system suspends gravity and piece movement until the player resumes, rendering the paused screen; continue at step 2.\n3c. The player presses restart:\n    3c1. The system resets the session; back to step 1.\n3d. The player presses quit:\n    3d1. The system restores the terminal and exits; the use case succeeds.\n4a. The active piece cannot descend on the gravity tick:\n    4a1. The system [[UC-1][locks the active piece and clears completed lines]]; continue at step 2.\n5a. [[UL-7][Top-out]] has occurred:\n    5a1. The system displays the game-over screen and waits for restart (back to step 1) or quit (the use case succeeds).\n\n** Business rules\n- 1: [[BR-2]]\n- 3: [[BR-3]], [[BR-1]]\n- 4: [[BR-4]]",
+      "recorded_at": "2026-12-14T19:47:55.593119683Z",
+      "sections": [
+        {
+          "key": "i1",
+          "kind": "Interest",
+          "order": 0,
+          "text": "wants responsive controls, accurate classic Tetris rules, and clear visibility of the playfield, next piece, and score."
+        },
+        {
+          "key": "1",
+          "kind": "Step",
+          "order": 1,
+          "text": "The system initializes the [[UL-8][game state]] ([[DD-1]]) under [[ADR-1]] with an empty [[UL-1][playfield]], a shuffled [[UL-4][bag]], and the first [[UL-3][active piece]] spawned at the top center."
+        },
+        {
+          "key": "2",
+          "kind": "Step",
+          "order": 2,
+          "text": "The system renders the [[UI-1][terminal screen]]."
+        },
+        {
+          "key": "3",
+          "kind": "Step",
+          "order": 3,
+          "text": "The system reads any pending player input ([[IO-1]]) and applies horizontal movement, rotation, soft drop, or hard drop to the [[UL-3][active piece]]."
+        },
+        {
+          "key": "4",
+          "kind": "Step",
+          "order": 4,
+          "text": "When the gravity interval elapses, the system performs a [[UL-6][gravity tick]], moving the active piece down one row."
+        },
+        {
+          "key": "5",
+          "kind": "Step",
+          "order": 5,
+          "text": "The system repeats steps 2 through 4 until the session ends."
+        },
+        {
+          "key": "3a",
+          "kind": "Extension",
+          "order": 6,
+          "text": "The player presses hard drop"
+        },
+        {
+          "key": "3a1",
+          "kind": "Step",
+          "order": 7,
+          "text": "The system drops the active piece to the lowest valid row, awards hard-drop points, and [[UC-1][locks the active piece and clears completed lines]]; continue at step 2."
+        },
+        {
+          "key": "3b",
+          "kind": "Extension",
+          "order": 8,
+          "text": "The player toggles pause"
+        },
+        {
+          "key": "3b1",
+          "kind": "Step",
+          "order": 9,
+          "text": "The system suspends gravity and piece movement until the player resumes, rendering the paused screen; continue at step 2."
+        },
+        {
+          "key": "3c",
+          "kind": "Extension",
+          "order": 10,
+          "text": "The player presses restart"
+        },
+        {
+          "key": "3c1",
+          "kind": "Step",
+          "order": 11,
+          "text": "The system resets the session; back to step 1."
+        },
+        {
+          "key": "3d",
+          "kind": "Extension",
+          "order": 12,
+          "text": "The player presses quit"
+        },
+        {
+          "key": "3d1",
+          "kind": "Step",
+          "order": 13,
+          "text": "The system restores the terminal and exits; the use case succeeds."
+        },
+        {
+          "key": "4a",
+          "kind": "Extension",
+          "order": 14,
+          "text": "The active piece cannot descend on the gravity tick"
+        },
+        {
+          "key": "4a1",
+          "kind": "Step",
+          "order": 15,
+          "text": "The system [[UC-1][locks the active piece and clears completed lines]]; continue at step 2."
+        },
+        {
+          "key": "5a",
+          "kind": "Extension",
+          "order": 16,
+          "text": "[[UL-7][Top-out]] has occurred"
+        },
+        {
+          "key": "5a1",
+          "kind": "Step",
+          "order": 17,
+          "text": "The system displays the game-over screen and waits for restart (back to step 1) or quit (the use case succeeds)."
+        }
+      ],
+      "citations": [
+        {
+          "file": "src/tetris/__main__.py",
+          "line": 1,
+          "text": "UC-2 \u00a7Trigger: Play a game of Tetris",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/cli.py",
+          "line": 54,
+          "text": "UC-2 \u00a73, \u00a73a, \u00a73a1, \u00a73b, \u00a73b1, \u00a73c, \u00a73c1, \u00a75a1: Play a game of Tetris",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/cli.py",
+          "line": 79,
+          "text": "UC-2 \u00a71, \u00a72, \u00a73, \u00a73a, \u00a73b, \u00a73c, \u00a73d, \u00a74, \u00a74a, \u00a75, \u00a75a: Play a game of Tetris",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/cli.py",
+          "line": 96,
+          "text": "UC-2 \u00a71: Play a game of Tetris",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/cli.py",
+          "line": 101,
+          "text": "UC-2 \u00a72: Play a game of Tetris",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/cli.py",
+          "line": 104,
+          "text": "UC-2 \u00a73: Play a game of Tetris",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/cli.py",
+          "line": 108,
+          "text": "UC-2 \u00a73d, \u00a73d1, \u00a75a1: Play a game of Tetris",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/cli.py",
+          "line": 111,
+          "text": "UC-2 \u00a73c, \u00a73c1, \u00a75a1: Play a game of Tetris",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/cli.py",
+          "line": 115,
+          "text": "UC-2 \u00a73, \u00a73a, \u00a73a1, \u00a73b, \u00a73b1: Play a game of Tetris",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/cli.py",
+          "line": 119,
+          "text": "UC-2 \u00a74, \u00a74a, \u00a74a1: Play a game of Tetris",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/cli.py",
+          "line": 126,
+          "text": "UC-2 \u00a73b1, \u00a75a1: Play a game of Tetris",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/cli.py",
+          "line": 130,
+          "text": "UC-2 \u00a75: Play a game of Tetris",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/cli.py",
+          "line": 134,
+          "text": "UC-2 \u00a7Minimal guarantee, \u00a7Success guarantee, \u00a73d1: Play a game of Tetris",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/engine.py",
+          "line": 20,
+          "text": "UC-2 \u00a71: Play a game of Tetris",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/engine.py",
+          "line": 45,
+          "text": "UC-2 \u00a73, \u00a73b1, \u00a75a1: Play a game of Tetris",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/engine.py",
+          "line": 74,
+          "text": "UC-2 \u00a73, \u00a73b1, \u00a75a1: Play a game of Tetris",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/engine.py",
+          "line": 93,
+          "text": "UC-2 \u00a73, \u00a73b1, \u00a75a1: Play a game of Tetris",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/engine.py",
+          "line": 125,
+          "text": "UC-2 \u00a73b, \u00a73b1, \u00a75a1: Play a game of Tetris",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/engine.py",
+          "line": 133,
+          "text": "UC-2 \u00a73c, \u00a73c1: Play a game of Tetris",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/engine.py",
+          "line": 200,
+          "text": "UC-2 \u00a73a, \u00a73a1, \u00a73b1, \u00a75a1: Play a game of Tetris",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/engine.py",
+          "line": 226,
+          "text": "UC-2 \u00a74, \u00a74a, \u00a74a1, \u00a73b1, \u00a75a1: Play a game of Tetris",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/pieces.py",
+          "line": 69,
+          "text": "UC-2 \u00a71: Play a game of Tetris",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/renderer.py",
+          "line": 146,
+          "text": "UC-2 \u00a72: Play a game of Tetris",
+          "kind": "code"
+        },
+        {
+          "file": "tests/test_cli.py",
+          "line": 112,
+          "text": "UC-2 \u00a73: Play a game of Tetris",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_cli.py",
+          "line": 121,
+          "text": "UC-2 \u00a73: Play a game of Tetris",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_cli.py",
+          "line": 130,
+          "text": "UC-2 \u00a73: Play a game of Tetris",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_cli.py",
+          "line": 145,
+          "text": "UC-2 \u00a73: Play a game of Tetris",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_cli.py",
+          "line": 154,
+          "text": "UC-2 \u00a73: Play a game of Tetris",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_cli.py",
+          "line": 163,
+          "text": "UC-2 \u00a73a, \u00a73a1: Play a game of Tetris",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_cli.py",
+          "line": 169,
+          "text": "UC-2 \u00a73a, \u00a73a1: Play a game of Tetris",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_cli.py",
+          "line": 178,
+          "text": "UC-2 \u00a73b, \u00a73b1: Play a game of Tetris",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_cli.py",
+          "line": 183,
+          "text": "UC-2 \u00a73c, \u00a73c1: Play a game of Tetris",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_cli.py",
+          "line": 240,
+          "text": "UC-2 \u00a72, \u00a73d, \u00a73d1: Play a game of Tetris",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_cli.py",
+          "line": 246,
+          "text": "UC-2 \u00a73: Play a game of Tetris",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_cli.py",
+          "line": 252,
+          "text": "UC-2 \u00a75: Play a game of Tetris",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_cli.py",
+          "line": 276,
+          "text": "UC-2 \u00a74: Play a game of Tetris",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_cli.py",
+          "line": 301,
+          "text": "UC-2 \u00a73b, \u00a73b1: Play a game of Tetris",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_cli.py",
+          "line": 303,
+          "text": "UC-2 \u00a73b1: Play a game of Tetris",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_cli.py",
+          "line": 325,
+          "text": "UC-2 \u00a73c, \u00a73c1: Play a game of Tetris",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_cli.py",
+          "line": 331,
+          "text": "UC-2 \u00a73c, \u00a73c1: Play a game of Tetris",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_cli.py",
+          "line": 337,
+          "text": "UC-2 \u00a73c, \u00a73c1: Play a game of Tetris",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_cli.py",
+          "line": 343,
+          "text": "UC-2 \u00a73c, \u00a73c1: Play a game of Tetris",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_cli.py",
+          "line": 352,
+          "text": "UC-2 \u00a7Minimal guarantee, \u00a7Success guarantee, \u00a73d1: Play a game of Tetris",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_movement.py",
+          "line": 77,
+          "text": "UC-2 \u00a71: Play a game of Tetris",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_movement.py",
+          "line": 84,
+          "text": "UC-2 \u00a71: Play a game of Tetris",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_movement.py",
+          "line": 86,
+          "text": "UC-2 \u00a71: Play a game of Tetris",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_movement.py",
+          "line": 90,
+          "text": "UC-2 \u00a71: Play a game of Tetris",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_movement.py",
+          "line": 92,
+          "text": "UC-2 \u00a71: Play a game of Tetris",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_movement.py",
+          "line": 100,
+          "text": "UC-2 \u00a71: Play a game of Tetris",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_movement.py",
+          "line": 337,
+          "text": "UC-2 \u00a73b1: Play a game of Tetris",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_movement.py",
+          "line": 340,
+          "text": "UC-2 \u00a73b1: Play a game of Tetris",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_movement.py",
+          "line": 346,
+          "text": "UC-2 \u00a73b1: Play a game of Tetris",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_movement.py",
+          "line": 352,
+          "text": "UC-2 \u00a73b1: Play a game of Tetris",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_movement.py",
+          "line": 358,
+          "text": "UC-2 \u00a73b1: Play a game of Tetris",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_movement.py",
+          "line": 364,
+          "text": "UC-2 \u00a73b1: Play a game of Tetris",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_movement.py",
+          "line": 372,
+          "text": "UC-2 \u00a73b1: Play a game of Tetris",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_movement.py",
+          "line": 394,
+          "text": "UC-2 \u00a75a1: Play a game of Tetris",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_movement.py",
+          "line": 401,
+          "text": "UC-2 \u00a75a1: Play a game of Tetris",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_movement.py",
+          "line": 407,
+          "text": "UC-2 \u00a75a1: Play a game of Tetris",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_movement.py",
+          "line": 413,
+          "text": "UC-2 \u00a75a1: Play a game of Tetris",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_movement.py",
+          "line": 419,
+          "text": "UC-2 \u00a75a1: Play a game of Tetris",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_movement.py",
+          "line": 425,
+          "text": "UC-2 \u00a75a1: Play a game of Tetris",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_movement.py",
+          "line": 433,
+          "text": "UC-2 \u00a73c1: Play a game of Tetris",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_rules.py",
+          "line": 350,
+          "text": "UC-2 \u00a73a1: Play a game of Tetris",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_rules.py",
+          "line": 362,
+          "text": "UC-2 \u00a73a1: Play a game of Tetris",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_rules.py",
+          "line": 369,
+          "text": "UC-2 \u00a73a1: Play a game of Tetris",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_rules.py",
+          "line": 375,
+          "text": "UC-2 \u00a73a1: Play a game of Tetris",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_rules.py",
+          "line": 384,
+          "text": "UC-2 \u00a73b1: Play a game of Tetris",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_rules.py",
+          "line": 392,
+          "text": "UC-2 \u00a75a1: Play a game of Tetris",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_rules.py",
+          "line": 407,
+          "text": "UC-2 \u00a74: Play a game of Tetris",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_rules.py",
+          "line": 415,
+          "text": "UC-2 \u00a74: Play a game of Tetris",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_rules.py",
+          "line": 435,
+          "text": "UC-2 \u00a74a1: Play a game of Tetris",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_rules.py",
+          "line": 442,
+          "text": "UC-2 \u00a74a1: Play a game of Tetris",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_rules.py",
+          "line": 449,
+          "text": "UC-2 \u00a74a1: Play a game of Tetris",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_rules.py",
+          "line": 458,
+          "text": "UC-2 \u00a73b1: Play a game of Tetris",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_engine_rules.py",
+          "line": 466,
+          "text": "UC-2 \u00a75a1: Play a game of Tetris",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_pieces.py",
+          "line": 135,
+          "text": "UC-2 \u00a71: Play a game of Tetris",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_renderer.py",
+          "line": 268,
+          "text": "UC-2 \u00a72: Play a game of Tetris",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_renderer.py",
+          "line": 271,
+          "text": "UC-2 \u00a72: Play a game of Tetris",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_renderer.py",
+          "line": 277,
+          "text": "UC-2 \u00a72: Play a game of Tetris",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_renderer.py",
+          "line": 309,
+          "text": "UC-2 \u00a72: Play a game of Tetris",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_renderer.py",
+          "line": 327,
+          "text": "UC-2 \u00a72: Play a game of Tetris",
+          "kind": "test"
+        }
+      ]
+    },
+    {
+      "id": "UI-1",
+      "kind": "UI",
+      "title": "The terminal screen during a Tetris session",
+      "status": "Accepted",
+      "text": "The terminal screen rendered from the [[DD-1]] [[UL-8][game state]] displays the bordered ten-by-twenty [[UL-1][playfield]] with locked cells and the [[UL-3][active piece]] on the left, and a status sidebar on the right showing the next [[UL-2][tetromino]], score, lines, level, and control legend. Say '+--------------------+  NEXT\\n|[playfield rows 0-19]|  [next piece 4x4]\\n+--------------------+  SCORE: [score]\\n                        LINES: [lines]\\n                        LEVEL: [level]\\n                        [controls]'.\n\n1. Where the session is paused, say 'PAUSED - Press P to resume'.\n2. Where [[UL-7][top-out]] has occurred, say 'GAME OVER - Press R to restart or Q to quit'.\n3. Where the terminal window is smaller than 44 columns by 24 rows, say 'Terminal too small: need at least 44x24'.\n\nThe controls shown in the sidebar are as [[IO-1]] gives.\n\nExample:\n\n    +--------------------+  NEXT\n    |. . . . [][] . . . .|    []\n    |. . . . [][] . . . .|  [][][]\n    |. . . . . . . . . . |\n    |... (rows 3-18) ... |  SCORE: 1200\n    |[][][][]. . . [][][]|  LINES: 6\n    +--------------------+  LEVEL: 1\n\nExample, where the session is paused:\n\n    PAUSED - Press P to resume\n\nExample, where top-out has occurred:\n\n    GAME OVER - Press R to restart or Q to quit\n\nExample, where the terminal window is smaller than 44 columns by 24 rows:\n\n    Terminal too small: need at least 44x24",
+      "recorded_at": "2026-12-14T19:47:55.593119683Z",
+      "sections": [],
+      "citations": [
+        {
+          "file": "src/tetris/renderer.py",
+          "line": 9,
+          "text": "UI-1 \u00a73: The terminal screen during a Tetris session",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/renderer.py",
+          "line": 14,
+          "text": "UI-1 \u00a71: The terminal screen during a Tetris session",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/renderer.py",
+          "line": 17,
+          "text": "UI-1 \u00a72: The terminal screen during a Tetris session",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/renderer.py",
+          "line": 20,
+          "text": "UI-1: The terminal screen during a Tetris session",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/renderer.py",
+          "line": 37,
+          "text": "UI-1: The terminal screen during a Tetris session",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/renderer.py",
+          "line": 53,
+          "text": "UI-1 \u00a71, \u00a72, \u00a73: The terminal screen during a Tetris session",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/renderer.py",
+          "line": 56,
+          "text": "UI-1 \u00a73: The terminal screen during a Tetris session",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/renderer.py",
+          "line": 72,
+          "text": "UI-1: The terminal screen during a Tetris session",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/renderer.py",
+          "line": 79,
+          "text": "UI-1: The terminal screen during a Tetris session",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/renderer.py",
+          "line": 87,
+          "text": "UI-1: The terminal screen during a Tetris session",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/renderer.py",
+          "line": 107,
+          "text": "UI-1 \u00a71: The terminal screen during a Tetris session",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/renderer.py",
+          "line": 110,
+          "text": "UI-1 \u00a72: The terminal screen during a Tetris session",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/renderer.py",
+          "line": 145,
+          "text": "UI-1 \u00a71, \u00a72, \u00a73: The terminal screen during a Tetris session",
+          "kind": "code"
+        },
+        {
+          "file": "tests/test_renderer.py",
+          "line": 85,
+          "text": "UI-1 \u00a73: The terminal screen during a Tetris session",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_renderer.py",
+          "line": 87,
+          "text": "UI-1 \u00a73: The terminal screen during a Tetris session",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_renderer.py",
+          "line": 89,
+          "text": "UI-1 \u00a73: The terminal screen during a Tetris session",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_renderer.py",
+          "line": 95,
+          "text": "UI-1 \u00a71: The terminal screen during a Tetris session",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_renderer.py",
+          "line": 101,
+          "text": "UI-1 \u00a72: The terminal screen during a Tetris session",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_renderer.py",
+          "line": 123,
+          "text": "UI-1: The terminal screen during a Tetris session",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_renderer.py",
+          "line": 129,
+          "text": "UI-1: The terminal screen during a Tetris session",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_renderer.py",
+          "line": 134,
+          "text": "UI-1: The terminal screen during a Tetris session",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_renderer.py",
+          "line": 139,
+          "text": "UI-1: The terminal screen during a Tetris session",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_renderer.py",
+          "line": 146,
+          "text": "UI-1: The terminal screen during a Tetris session",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_renderer.py",
+          "line": 153,
+          "text": "UI-1: The terminal screen during a Tetris session",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_renderer.py",
+          "line": 160,
+          "text": "UI-1: The terminal screen during a Tetris session",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_renderer.py",
+          "line": 167,
+          "text": "UI-1: The terminal screen during a Tetris session",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_renderer.py",
+          "line": 182,
+          "text": "UI-1: The terminal screen during a Tetris session",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_renderer.py",
+          "line": 191,
+          "text": "UI-1: The terminal screen during a Tetris session",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_renderer.py",
+          "line": 193,
+          "text": "UI-1: The terminal screen during a Tetris session",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_renderer.py",
+          "line": 195,
+          "text": "UI-1: The terminal screen during a Tetris session",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_renderer.py",
+          "line": 199,
+          "text": "UI-1: The terminal screen during a Tetris session",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_renderer.py",
+          "line": 206,
+          "text": "UI-1: The terminal screen during a Tetris session",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_renderer.py",
+          "line": 214,
+          "text": "UI-1 \u00a73: The terminal screen during a Tetris session",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_renderer.py",
+          "line": 224,
+          "text": "UI-1 \u00a71: The terminal screen during a Tetris session",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_renderer.py",
+          "line": 234,
+          "text": "UI-1 \u00a72: The terminal screen during a Tetris session",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_renderer.py",
+          "line": 243,
+          "text": "UI-1 \u00a73: The terminal screen during a Tetris session",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_renderer.py",
+          "line": 249,
+          "text": "UI-1 \u00a73: The terminal screen during a Tetris session",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_renderer.py",
+          "line": 278,
+          "text": "UI-1: The terminal screen during a Tetris session",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_renderer.py",
+          "line": 321,
+          "text": "UI-1 \u00a73: The terminal screen during a Tetris session",
+          "kind": "test"
+        }
+      ]
+    },
+    {
+      "id": "UL-1",
+      "kind": "UL",
+      "title": "Playfield",
+      "status": "Accepted",
+      "text": "A rectangular grid of cells, ten columns wide and twenty rows tall, in which falling pieces move and lock.",
+      "recorded_at": "2026-12-14T19:47:55.593119683Z",
+      "sections": [],
+      "citations": [
+        {
+          "file": "src/tetris/renderer.py",
+          "line": 60,
+          "text": "UL-1: Playfield",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/state.py",
+          "line": 6,
+          "text": "UL-1: Playfield",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/state.py",
+          "line": 11,
+          "text": "UL-1: Playfield",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/state.py",
+          "line": 16,
+          "text": "UL-1: Playfield",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/state.py",
+          "line": 41,
+          "text": "UL-1: Playfield",
+          "kind": "code"
+        },
+        {
+          "file": "tests/test_renderer.py",
+          "line": 140,
+          "text": "UL-1: Playfield",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_renderer.py",
+          "line": 147,
+          "text": "UL-1: Playfield",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_renderer.py",
+          "line": 154,
+          "text": "UL-1: Playfield",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_renderer.py",
+          "line": 161,
+          "text": "UL-1: Playfield",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_renderer.py",
+          "line": 168,
+          "text": "UL-1: Playfield",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_state.py",
+          "line": 60,
+          "text": "UL-1: Playfield",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_state.py",
+          "line": 66,
+          "text": "UL-1: Playfield",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_state.py",
+          "line": 79,
+          "text": "UL-1: Playfield",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_state.py",
+          "line": 85,
+          "text": "UL-1: Playfield",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_state.py",
+          "line": 137,
+          "text": "UL-1: Playfield",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_state.py",
+          "line": 144,
+          "text": "UL-1: Playfield",
+          "kind": "test"
+        }
+      ]
+    },
+    {
+      "id": "UL-2",
+      "kind": "UL",
+      "title": "Tetromino",
+      "status": "Accepted",
+      "text": "A geometric piece composed of four orthogonally connected unit blocks in one of the seven standard shapes: I, O, T, S, Z, J, or L.",
+      "recorded_at": "2026-12-14T19:47:55.593119683Z",
+      "sections": [],
+      "citations": [
+        {
+          "file": "src/tetris/pieces.py",
+          "line": 4,
+          "text": "UL-2: Tetromino",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/pieces.py",
+          "line": 7,
+          "text": "UL-2: Tetromino",
+          "kind": "code"
+        },
+        {
+          "file": "src/tetris/renderer.py",
+          "line": 80,
+          "text": "UL-2: Tetromino",
+          "kind": "code"
+        },
+        {
+          "file": "tests/test_pieces.py",
+          "line": 37,
+          "text": "UL-2: Tetromino",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_pieces.py",
+          "line": 43,
+          "text": "UL-2: Tetromino",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_pieces.py",
+          "line": 58,
+          "text": "UL-2: Tetromino",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_pieces.py",
+          "line": 64,
+          "text": "UL-2: Tetromino",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_pieces.py",
+          "line": 70,
+          "text": "UL-2: Tetromino",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_renderer.py",
+          "line": 183,
+          "text": "UL-2: Tetromino",
+          "kind": "test"
+        }
+      ]
+    },
+    {
+      "id": "UL-3",
+      "kind": "UL",
+      "title": "Active piece",
+      "status": "Accepted",
+      "text": "The [[UL-2][tetromino]] currently falling in the [[UL-1][playfield]] under the player's control, with a grid position and orientation.",
+      "recorded_at": "2026-12-14T19:47:55.593119683Z",
+      "sections": [],
+      "citations": [
+        {
+          "file": "src/tetris/renderer.py",
+          "line": 61,
+          "text": "UL-3: Active piece",
+          "kind": "code"
+        },
+        {
+          "file": "tests/test_renderer.py",
+          "line": 141,
+          "text": "UL-3: Active piece",
+          "kind": "test"
+        },
+        {
+          "file": "tests/test_renderer.py",
+          "line": 148,
+          "text": "UL-3: Active piece",
+          "kind": "test"
+        }
+      ]
+    },
+    {
+      "id": "UL-4",
+      "kind": "UL",
+      "title": "Bag",
+      "status": "Accepted",
+      "text": "A shuffled sequence containing one copy of each of the seven standard [[UL-2][tetromino]] shapes, dealt in order before a fresh sequence is shuffled.",
+      "recorded_at": "2026-12-14T19:47:55.593119683Z",
+      "sections": [],
+      "citations": []
+    },
+    {
+      "id": "UL-5",
+      "kind": "UL",
+      "title": "Line clear",
+      "status": "Accepted",
+      "text": "The removal of one or more completely filled horizontal rows of the [[UL-1][playfield]], shifting all rows above downward by the number of removed rows.",
+      "recorded_at": "2026-12-14T19:47:55.593119683Z",
+      "sections": [],
+      "citations": [
+        {
+          "file": "src/tetris/engine.py",
+          "line": 144,
+          "text": "UL-5: Line clear",
+          "kind": "code"
+        },
+        {
+          "file": "tests/test_engine_rules.py",
+          "line": 141,
+          "text": "UL-5: Line clear",
+          "kind": "test"
+        }
+      ]
+    },
+    {
+      "id": "UL-6",
+      "kind": "UL",
+      "title": "Gravity tick",
+      "status": "Accepted",
+      "text": "A periodic game step that advances the [[UL-3][active piece]] downward by one row, or locks it if it cannot descend.",
+      "recorded_at": "2026-12-14T19:47:55.593119683Z",
+      "sections": [],
+      "citations": [
+        {
+          "file": "src/tetris/engine.py",
+          "line": 225,
+          "text": "UL-6: Gravity tick",
+          "kind": "code"
+        },
+        {
+          "file": "tests/test_engine_rules.py",
+          "line": 408,
+          "text": "UL-6: Gravity tick",
+          "kind": "test"
+        }
+      ]
+    },
+    {
+      "id": "UL-7",
+      "kind": "UL",
+      "title": "Top-out",
+      "status": "Accepted",
+      "text": "The terminal condition reached when a newly spawned [[UL-3][active piece]] overlaps locked blocks in the [[UL-1][playfield]], ending the session.",
+      "recorded_at": "2026-12-14T19:47:55.593119683Z",
+      "sections": [],
+      "citations": [
+        {
+          "file": "src/tetris/engine.py",
+          "line": 145,
+          "text": "UL-7: Top-out",
+          "kind": "code"
+        },
+        {
+          "file": "tests/test_engine_rules.py",
+          "line": 499,
+          "text": "UL-7: Top-out",
+          "kind": "test"
+        }
+      ]
+    },
+    {
+      "id": "UL-8",
+      "kind": "UL",
+      "title": "Game state",
+      "status": "Accepted",
+      "text": "The complete deterministic snapshot of a Tetris session, comprising the [[UL-1][playfield]], [[UL-3][active piece]], next piece, [[UL-4][bag]], score, cleared lines, level, and status flags.",
+      "recorded_at": "2026-12-14T19:47:55.593119683Z",
+      "sections": [],
+      "citations": [
+        {
+          "file": "src/tetris/state.py",
+          "line": 22,
+          "text": "UL-8: Game state",
+          "kind": "code"
+        },
+        {
+          "file": "tests/test_state.py",
+          "line": 93,
+          "text": "UL-8: Game state",
+          "kind": "test"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "src": "UL-1",
+      "dst": "BC-1",
+      "type": "BELONGS_TO",
+      "sections": []
+    },
+    {
+      "src": "UL-2",
+      "dst": "BC-1",
+      "type": "BELONGS_TO",
+      "sections": []
+    },
+    {
+      "src": "UL-3",
+      "dst": "BC-1",
+      "type": "BELONGS_TO",
+      "sections": []
+    },
+    {
+      "src": "UL-3",
+      "dst": "UL-1",
+      "type": "USES",
+      "sections": []
+    },
+    {
+      "src": "UL-3",
+      "dst": "UL-2",
+      "type": "USES",
+      "sections": []
+    },
+    {
+      "src": "UL-4",
+      "dst": "BC-1",
+      "type": "BELONGS_TO",
+      "sections": []
+    },
+    {
+      "src": "UL-4",
+      "dst": "UL-2",
+      "type": "USES",
+      "sections": []
+    },
+    {
+      "src": "UL-5",
+      "dst": "BC-1",
+      "type": "BELONGS_TO",
+      "sections": []
+    },
+    {
+      "src": "UL-5",
+      "dst": "UL-1",
+      "type": "USES",
+      "sections": []
+    },
+    {
+      "src": "UL-6",
+      "dst": "BC-1",
+      "type": "BELONGS_TO",
+      "sections": []
+    },
+    {
+      "src": "UL-6",
+      "dst": "UL-3",
+      "type": "USES",
+      "sections": []
+    },
+    {
+      "src": "UL-7",
+      "dst": "BC-1",
+      "type": "BELONGS_TO",
+      "sections": []
+    },
+    {
+      "src": "UL-7",
+      "dst": "UL-1",
+      "type": "USES",
+      "sections": []
+    },
+    {
+      "src": "UL-7",
+      "dst": "UL-3",
+      "type": "USES",
+      "sections": []
+    },
+    {
+      "src": "UL-8",
+      "dst": "BC-1",
+      "type": "BELONGS_TO",
+      "sections": []
+    },
+    {
+      "src": "UL-8",
+      "dst": "UL-4",
+      "type": "USES",
+      "sections": []
+    },
+    {
+      "src": "UL-8",
+      "dst": "UL-3",
+      "type": "USES",
+      "sections": []
+    },
+    {
+      "src": "UL-8",
+      "dst": "UL-1",
+      "type": "USES",
+      "sections": []
+    },
+    {
+      "src": "ADR-1",
+      "dst": "UL-8",
+      "type": "USES",
+      "sections": []
+    },
+    {
+      "src": "DD-1",
+      "dst": "ADR-1",
+      "type": "CITES",
+      "sections": [
+        "Decision"
+      ]
+    },
+    {
+      "src": "DD-1",
+      "dst": "UL-4",
+      "type": "USES",
+      "sections": []
+    },
+    {
+      "src": "DD-1",
+      "dst": "UL-2",
+      "type": "USES",
+      "sections": []
+    },
+    {
+      "src": "DD-1",
+      "dst": "UL-3",
+      "type": "USES",
+      "sections": []
+    },
+    {
+      "src": "DD-1",
+      "dst": "UL-1",
+      "type": "USES",
+      "sections": []
+    },
+    {
+      "src": "DD-1",
+      "dst": "UL-8",
+      "type": "USES",
+      "sections": []
+    },
+    {
+      "src": "IO-1",
+      "dst": "ADR-1",
+      "type": "CITES",
+      "sections": [
+        "Decision"
+      ]
+    },
+    {
+      "src": "IO-1",
+      "dst": "UL-8",
+      "type": "USES",
+      "sections": []
+    },
+    {
+      "src": "IO-1",
+      "dst": "UL-3",
+      "type": "USES",
+      "sections": []
+    },
+    {
+      "src": "UI-1",
+      "dst": "DD-1",
+      "type": "CITES",
+      "sections": []
+    },
+    {
+      "src": "UI-1",
+      "dst": "IO-1",
+      "type": "CITES",
+      "sections": []
+    },
+    {
+      "src": "UI-1",
+      "dst": "UL-7",
+      "type": "USES",
+      "sections": []
+    },
+    {
+      "src": "UI-1",
+      "dst": "UL-8",
+      "type": "USES",
+      "sections": []
+    },
+    {
+      "src": "UI-1",
+      "dst": "UL-2",
+      "type": "USES",
+      "sections": []
+    },
+    {
+      "src": "UI-1",
+      "dst": "UL-3",
+      "type": "USES",
+      "sections": []
+    },
+    {
+      "src": "UI-1",
+      "dst": "UL-1",
+      "type": "USES",
+      "sections": []
+    },
+    {
+      "src": "BR-1",
+      "dst": "UL-3",
+      "type": "USES",
+      "sections": []
+    },
+    {
+      "src": "BR-1",
+      "dst": "UL-1",
+      "type": "USES",
+      "sections": []
+    },
+    {
+      "src": "BR-2",
+      "dst": "UL-4",
+      "type": "USES",
+      "sections": []
+    },
+    {
+      "src": "BR-2",
+      "dst": "UL-2",
+      "type": "USES",
+      "sections": []
+    },
+    {
+      "src": "BR-3",
+      "dst": "BR-1",
+      "type": "CITES",
+      "sections": []
+    },
+    {
+      "src": "BR-3",
+      "dst": "UL-1",
+      "type": "USES",
+      "sections": []
+    },
+    {
+      "src": "BR-3",
+      "dst": "UL-3",
+      "type": "USES",
+      "sections": []
+    },
+    {
+      "src": "BR-4",
+      "dst": "UL-5",
+      "type": "USES",
+      "sections": []
+    },
+    {
+      "src": "BR-4",
+      "dst": "UL-3",
+      "type": "USES",
+      "sections": []
+    },
+    {
+      "src": "BR-4",
+      "dst": "UL-6",
+      "type": "USES",
+      "sections": []
+    },
+    {
+      "src": "BR-5",
+      "dst": "BR-4",
+      "type": "CITES",
+      "sections": []
+    },
+    {
+      "src": "BR-5",
+      "dst": "BR-1",
+      "type": "CITES",
+      "sections": []
+    },
+    {
+      "src": "BR-5",
+      "dst": "UL-5",
+      "type": "USES",
+      "sections": []
+    },
+    {
+      "src": "BR-5",
+      "dst": "UL-1",
+      "type": "USES",
+      "sections": []
+    },
+    {
+      "src": "BR-5",
+      "dst": "UL-3",
+      "type": "USES",
+      "sections": []
+    },
+    {
+      "src": "BR-6",
+      "dst": "BR-1",
+      "type": "CITES",
+      "sections": []
+    },
+    {
+      "src": "BR-6",
+      "dst": "UL-7",
+      "type": "USES",
+      "sections": []
+    },
+    {
+      "src": "BR-6",
+      "dst": "UL-1",
+      "type": "USES",
+      "sections": []
+    },
+    {
+      "src": "BR-6",
+      "dst": "UL-3",
+      "type": "USES",
+      "sections": []
+    },
+    {
+      "src": "UC-1",
+      "dst": "UL-7",
+      "type": "USES",
+      "sections": []
+    },
+    {
+      "src": "UC-1",
+      "dst": "UL-4",
+      "type": "USES",
+      "sections": []
+    },
+    {
+      "src": "UC-1",
+      "dst": "UL-5",
+      "type": "USES",
+      "sections": []
+    },
+    {
+      "src": "UC-1",
+      "dst": "UL-1",
+      "type": "USES",
+      "sections": []
+    },
+    {
+      "src": "UC-1",
+      "dst": "UL-3",
+      "type": "USES",
+      "sections": []
+    },
+    {
+      "src": "UC-2",
+      "dst": "UC-1",
+      "type": "CALLS",
+      "sections": []
+    },
+    {
+      "src": "UC-2",
+      "dst": "UL-7",
+      "type": "USES",
+      "sections": []
+    },
+    {
+      "src": "UC-2",
+      "dst": "UL-6",
+      "type": "USES",
+      "sections": []
+    },
+    {
+      "src": "UC-2",
+      "dst": "UL-4",
+      "type": "USES",
+      "sections": []
+    },
+    {
+      "src": "UC-2",
+      "dst": "UL-3",
+      "type": "USES",
+      "sections": []
+    },
+    {
+      "src": "UC-2",
+      "dst": "UL-1",
+      "type": "USES",
+      "sections": []
+    },
+    {
+      "src": "UC-2",
+      "dst": "UL-8",
+      "type": "USES",
+      "sections": []
+    }
+  ]
+}

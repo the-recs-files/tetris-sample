@@ -1,0 +1,1178 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>the-recs-files: Tetris — Standing Records Graph</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg-light: #f5f7fb;
+      --bg-dark: #0c0f16;
+      --panel-light: #ffffff;
+      --panel-dark: #131824;
+      --panel-alt-light: #edf1f7;
+      --panel-alt-dark: #1b2233;
+      --border-light: #d7deea;
+      --border-dark: #273046;
+      --text-light: #131b29;
+      --text-dark: #e8edf7;
+      --muted-light: #556075;
+      --muted-dark: #8e9ab2;
+      --accent-light: #2563eb;
+      --accent-dark: #60a5fa;
+
+      --bg: light-dark(var(--bg-light), var(--bg-dark));
+      --panel: light-dark(var(--panel-light), var(--panel-dark));
+      --panel-alt: light-dark(var(--panel-alt-light), var(--panel-alt-dark));
+      --border: light-dark(var(--border-light), var(--border-dark));
+      --text: light-dark(var(--text-light), var(--text-dark));
+      --muted: light-dark(var(--muted-light), var(--muted-dark));
+      --accent: light-dark(var(--accent-light), var(--accent-dark));
+
+      accent-color: var(--accent);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      overflow: hidden;
+    }
+
+    .app {
+      display: grid;
+      grid-template-rows: auto auto auto 1fr;
+      height: 100vh;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 16px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+
+    .stats {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .spacer { flex: 1; }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    a.btn, button {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--panel-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 550;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    a.btn:hover, button:hover { border-color: var(--accent); }
+    button.active {
+      background: var(--accent);
+      color: light-dark(#ffffff, #0b1220);
+      border-color: transparent;
+    }
+
+    .story-drawer {
+      background: var(--panel-alt);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
+      font-size: 13px;
+      line-height: 1.45;
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 16px;
+    }
+    .story-drawer[hidden] { display: none; }
+
+    .story-block h2 {
+      margin: 0 0 4px 0;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+    .story-block p {
+      margin: 0;
+      color: var(--text);
+    }
+
+    .pipeline {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .step-chip {
+      font-size: 11.5px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+    }
+
+    .code-line {
+      margin-top: 6px;
+      padding: 5px 8px;
+      border-radius: 6px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11.5px;
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 16px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      overflow-x: auto;
+    }
+
+    .pill-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      border: 1px solid var(--border);
+      background: var(--panel-alt);
+      color: var(--text);
+      cursor: pointer;
+      user-select: none;
+      white-space: nowrap;
+    }
+    .pill.inactive { opacity: 0.38; }
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex: none;
+    }
+
+    input[type="search"] {
+      background: var(--panel-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 12.5px;
+      padding: 5px 9px;
+      min-width: 190px;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(260px, 1fr) 6px var(--sidebar-width, 430px);
+      min-height: 0;
+    }
+
+    .canvas-wrap {
+      position: relative;
+      min-height: 0;
+      min-width: 0;
+      background: var(--bg);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+    canvas:active { cursor: grabbing; }
+
+    .hud {
+      position: absolute;
+      left: 12px;
+      bottom: 12px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 12px;
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    .resizer {
+      background: var(--border);
+      cursor: col-resize;
+      user-select: none;
+      touch-action: none;
+      transition: background 0.12s ease;
+    }
+    .resizer:hover,
+    .resizer.dragging,
+    .resizer:focus-visible {
+      background: var(--accent);
+      outline: none;
+    }
+
+    aside {
+      background: var(--panel);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      min-width: 0;
+      overflow: auto;
+      padding: 14px 16px;
+      gap: 14px;
+    }
+
+    .rec-header {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 650;
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+    }
+
+    .rec-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1.3;
+    }
+
+    .section-heading {
+      margin: 0 0 6px 0;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+
+    .card-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .sec-card {
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 8px 10px;
+      background: var(--panel-alt);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .sec-key {
+      display: inline-block;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 3px;
+    }
+
+    .sec-body {
+      margin: 0;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .inline-rec-link {
+      display: inline;
+      padding: 0 4px;
+      margin: 0 1px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .inline-rec-link:hover {
+      border-color: var(--accent);
+    }
+
+    .edge-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .edge-btn {
+      width: 100%;
+      justify-content: space-between;
+      text-align: left;
+      padding: 6px 9px;
+      font-size: 12.5px;
+    }
+
+    .edge-type {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 10.5px;
+      color: var(--muted);
+      flex: none;
+    }
+
+    .cite-group {
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 7px 10px;
+      background: var(--panel-alt);
+    }
+
+    .cite-file {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11.5px;
+      font-weight: 650;
+      margin-bottom: 5px;
+      color: var(--text);
+    }
+
+    .cite-lines {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .cite-link {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--accent);
+      text-decoration: none;
+    }
+    .cite-link:hover {
+      border-color: var(--accent);
+      text-decoration: underline;
+    }
+
+    .muted { color: var(--muted); font-size: 12.5px; }
+
+    @media (max-width: 900px) {
+      .story-drawer { grid-template-columns: 1fr; }
+      .workspace {
+        grid-template-columns: 1fr;
+        grid-template-rows: 1fr 300px;
+      }
+      .resizer { display: none; }
+      aside { border-top: 1px solid var(--border); }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <h1 id="projectTitle">the-recs-files: Tetris</h1>
+        <span id="stats" class="stats">Loading standing records...</span>
+      </div>
+      <span class="spacer"></span>
+      <div class="nav-links">
+        <button id="storyBtn" type="button" class="active" aria-expanded="true">How it was built</button>
+        <a id="repoLink" class="btn" href="https://github.com/the-recs-files/tetris-sample" target="_blank" rel="noopener">GitHub Repo</a>
+        <a id="storeLink" class="btn" href="https://github.com/the-recs-files/tetris-sample/tree/records-store" target="_blank" rel="noopener">RelateDB Store Branch</a>
+      </div>
+    </header>
+
+    <section id="storyDrawer" class="story-drawer" aria-label="Project overview">
+      <div class="story-block">
+        <h2>Vision (docs/vision.org)</h2>
+        <p id="visionText">Loading vision...</p>
+      </div>
+      <div class="story-block">
+        <h2>Record-Driven Workflow</h2>
+        <div class="pipeline">
+          <span class="step-chip">1. Records in RelateDB (TRF-1)</span>
+          <span class="step-chip">2. JIT Task Plans (docs/trf/TRF-1/)</span>
+          <span class="step-chip">3. TDD Reification (src/tetris/)</span>
+          <span class="step-chip">4. 58/58 Tests · Zero External Deps</span>
+        </div>
+        <div class="code-line">git fetch origin records-store &amp;&amp; ./relate-ui --database ./store-tetris</div>
+      </div>
+    </section>
+
+    <div class="toolbar">
+      <div id="kindPills" class="pill-group" aria-label="Category filters"></div>
+      <span class="spacer"></span>
+      <input id="search" type="search" placeholder="Search ID, title, text, file..." aria-label="Search standing records">
+      <button id="focusBtn" type="button" title="Dim nodes not connected to selection">Focus neighborhood</button>
+      <button id="fitBtn" type="button">Fit view</button>
+      <button id="reheatBtn" type="button">Re-layout</button>
+    </div>
+
+    <div class="workspace">
+      <div class="canvas-wrap">
+        <canvas id="graph"></canvas>
+        <div id="hud" class="hud">Loading graph...</div>
+      </div>
+
+      <div
+        id="resizer"
+        class="resizer"
+        role="separator"
+        aria-orientation="vertical"
+        aria-label="Resize inspector sidebar"
+        tabindex="0"
+        title="Drag to resize sidebar (double-click to reset)"
+      ></div>
+
+      <aside id="inspector" aria-label="Record inspector">
+        <div class="muted">Select any standing record to inspect its sections, graph edges, and code citations.</div>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    const KIND_META = {
+      UC:  { name: 'Use Case',            color: '#3b82f6', ring: 0.25 },
+      BR:  { name: 'Business Rule',       color: '#f59e0b', ring: 0.62 },
+      UI:  { name: 'User Interface',      color: '#ec4899', ring: 0.66 },
+      IO:  { name: 'Input / Output',      color: '#06b6d4', ring: 0.66 },
+      DD:  { name: 'Data Description',    color: '#8b5cf6', ring: 0.66 },
+      ADR: { name: 'Architecture Decision', color: '#ef4444', ring: 0.72 },
+      UL:  { name: 'Ubiquitous Language', color: '#10b981', ring: 1.00 },
+      BC:  { name: 'Bounded Context',     color: '#14b8a6', ring: 1.18 }
+    };
+
+    function kindColor(kind) {
+      return (KIND_META[kind] && KIND_META[kind].color) || '#64748b';
+    }
+    function kindLabel(kind) {
+      return (KIND_META[kind] && KIND_META[kind].name) || kind;
+    }
+
+    const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
+    let isDark = darkQuery.matches;
+    darkQuery.addEventListener('change', (e) => {
+      isDark = e.matches;
+      draw();
+    });
+
+    const canvas = document.getElementById('graph');
+    const ctx = canvas.getContext('2d');
+    const hud = document.getElementById('hud');
+    const kindPills = document.getElementById('kindPills');
+    const inspector = document.getElementById('inspector');
+    const searchInput = document.getElementById('search');
+    const focusBtn = document.getElementById('focusBtn');
+    const storyBtn = document.getElementById('storyBtn');
+    const storyDrawer = document.getElementById('storyDrawer');
+
+    let meta = {};
+    let allNodes = [];
+    let allEdges = [];
+    let nodeById = new Map();
+    let hiddenKinds = new Set();
+    let selectedId = null;
+    let hoveredId = null;
+    let searchTerm = '';
+    let focusNeighborhood = false;
+
+    let camX = 0, camY = 0, camZoom = 1;
+    let draggingNode = null;
+    let panning = false;
+    let dragStartX = 0, dragStartY = 0;
+    let movedDuringDrag = false;
+    let simEnergy = 0;
+
+    storyBtn.addEventListener('click', () => {
+      const nextHidden = !storyDrawer.hidden;
+      storyDrawer.hidden = nextHidden;
+      storyBtn.classList.toggle('active', !nextHidden);
+      storyBtn.setAttribute('aria-expanded', String(!nextHidden));
+      resizeCanvas();
+    });
+
+    function visibleNodes() {
+      return allNodes.filter(n => !hiddenKinds.has(n.kind));
+    }
+
+    function visibleEdges() {
+      const vis = new Set(visibleNodes().map(n => n.id));
+      return allEdges.filter(e => vis.has(e.src) && vis.has(e.dst));
+    }
+
+    function neighborSet(id) {
+      const set = new Set([id]);
+      for (const e of allEdges) {
+        if (e.src === id) set.add(e.dst);
+        if (e.dst === id) set.add(e.src);
+      }
+      return set;
+    }
+
+    function seedPositions(nodes) {
+      const byKind = new Map();
+      for (const n of nodes) {
+        if (!byKind.has(n.kind)) byKind.set(n.kind, []);
+        byKind.get(n.kind).push(n);
+      }
+      const order = ['UC', 'BR', 'DD', 'IO', 'UI', 'ADR', 'UL', 'BC'];
+      const sortedKinds = [...byKind.keys()].sort((a, b) => {
+        const ia = order.indexOf(a), ib = order.indexOf(b);
+        return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+      });
+      sortedKinds.forEach((kind, ki) => {
+        const group = byKind.get(kind);
+        const r = ((KIND_META[kind] && KIND_META[kind].ring) || 0.9) * 230;
+        const offset = ki * 0.7;
+        group.forEach((n, i) => {
+          const angle = offset + (i / Math.max(1, group.length)) * Math.PI * 2;
+          n.x = Math.cos(angle) * r;
+          n.y = Math.sin(angle) * r;
+          n.vx = 0;
+          n.vy = 0;
+        });
+      });
+    }
+
+    async function loadData() {
+      try {
+        const res = await fetch('./records-graph.json');
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        meta = data.meta || {};
+
+        document.getElementById('projectTitle').textContent = meta.project || 'the-recs-files: Tetris';
+        document.getElementById('stats').textContent =
+          `${meta.record_count} standing records · ${meta.edge_count} edges · ${meta.citation_count} code & test citations`;
+        document.getElementById('visionText').textContent = meta.vision || '';
+        if (meta.repo_url) {
+          document.getElementById('repoLink').href = meta.repo_url;
+          document.getElementById('storeLink').href = `${meta.repo_url}/tree/${meta.store_branch || 'records-store'}`;
+        }
+
+        allNodes = (data.nodes || []).map(n => ({ ...n, x: 0, y: 0, vx: 0, vy: 0 }));
+        nodeById = new Map(allNodes.map(n => [n.id, n]));
+        allEdges = (data.edges || []).filter(e => nodeById.has(e.src) && nodeById.has(e.dst));
+
+        seedPositions(allNodes);
+        renderKindPills();
+        simEnergy = 1.0;
+        for (let i = 0; i < 140; i++) stepPhysics();
+        fitView();
+        updateHud();
+
+        const defaultNode = nodeById.get('UC-2') || allNodes[0];
+        if (defaultNode) inspectRecord(defaultNode);
+        draw();
+      } catch (err) {
+        hud.textContent = 'Failed to load records-graph.json: ' + err.message;
+      }
+    }
+
+    function renderKindPills() {
+      const counts = new Map();
+      for (const n of allNodes) counts.set(n.kind, (counts.get(n.kind) || 0) + 1);
+      const order = ['UC', 'BR', 'UI', 'IO', 'DD', 'ADR', 'UL', 'BC'];
+      const entries = [...counts.entries()].sort((a, b) => {
+        const ia = order.indexOf(a[0]), ib = order.indexOf(b[0]);
+        return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+      });
+      kindPills.textContent = '';
+      for (const [kind, count] of entries) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'pill' + (hiddenKinds.has(kind) ? ' inactive' : '');
+        btn.title = `${kindLabel(kind)} — click to toggle`;
+        const dot = document.createElement('span');
+        dot.className = 'dot';
+        dot.style.background = kindColor(kind);
+        const label = document.createElement('span');
+        label.textContent = `${kind} (${count})`;
+        btn.append(dot, label);
+        btn.addEventListener('click', () => {
+          if (hiddenKinds.has(kind)) hiddenKinds.delete(kind);
+          else hiddenKinds.add(kind);
+          renderKindPills();
+          updateHud();
+          draw();
+        });
+        kindPills.appendChild(btn);
+      }
+    }
+
+    function updateHud() {
+      hud.textContent =
+        `${visibleNodes().length}/${allNodes.length} standing records · ` +
+        `${visibleEdges().length}/${allEdges.length} edges · Drag nodes, scroll to zoom`;
+    }
+
+    function resizeCanvas() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      draw();
+    }
+
+    function screenToWorld(sx, sy) {
+      return {
+        x: (sx - canvas.clientWidth / 2) / camZoom + camX,
+        y: (sy - canvas.clientHeight / 2) / camZoom + camY
+      };
+    }
+
+    function fitView() {
+      const nodes = visibleNodes();
+      if (!nodes.length) return;
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      for (const n of nodes) {
+        if (n.x < minX) minX = n.x;
+        if (n.x > maxX) maxX = n.x;
+        if (n.y < minY) minY = n.y;
+        if (n.y > maxY) maxY = n.y;
+      }
+      camX = (minX + maxX) / 2;
+      camY = (minY + maxY) / 2;
+      const spanX = Math.max(180, maxX - minX + 180);
+      const spanY = Math.max(180, maxY - minY + 180);
+      camZoom = Math.min(1.5, Math.max(0.35, Math.min(canvas.clientWidth / spanX, canvas.clientHeight / spanY)));
+      draw();
+    }
+
+    function stepPhysics() {
+      if (simEnergy <= 0.004) return;
+      const nodes = visibleNodes();
+      const edges = visibleEdges();
+      const kRepel = 5200;
+      const kSpring = 0.012;
+      const restLen = 130;
+
+      for (let i = 0; i < nodes.length; i++) {
+        const a = nodes[i];
+        for (let j = i + 1; j < nodes.length; j++) {
+          const b = nodes[j];
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          const d2 = dx * dx + dy * dy + 1;
+          const d = Math.sqrt(d2);
+          const f = kRepel / d2;
+          const fx = (dx / d) * f;
+          const fy = (dy / d) * f;
+          a.vx -= fx; a.vy -= fy;
+          b.vx += fx; b.vy += fy;
+        }
+        a.vx += -a.x * 0.0022;
+        a.vy += -a.y * 0.0022;
+      }
+
+      for (const e of edges) {
+        const a = nodeById.get(e.src);
+        const b = nodeById.get(e.dst);
+        if (!a || !b) continue;
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const d = Math.sqrt(dx * dx + dy * dy) || 1;
+        const f = (d - restLen) * kSpring;
+        const fx = (dx / d) * f;
+        const fy = (dy / d) * f;
+        a.vx += fx; a.vy += fy;
+        b.vx -= fx; b.vy -= fy;
+      }
+
+      for (const n of nodes) {
+        if (n === draggingNode) { n.vx = 0; n.vy = 0; continue; }
+        n.vx *= 0.82;
+        n.vy *= 0.82;
+        n.x += Math.max(-16, Math.min(16, n.vx * simEnergy));
+        n.y += Math.max(-16, Math.min(16, n.vy * simEnergy));
+      }
+      simEnergy *= 0.985;
+    }
+
+    function matchesSearch(n) {
+      if (!searchTerm) return false;
+      const files = (n.citations || []).map(c => c.file).join(' ');
+      const hay = `${n.id} ${n.kind} ${n.title} ${n.text} ${files}`.toLowerCase();
+      return hay.includes(searchTerm);
+    }
+
+    function draw() {
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+      ctx.clearRect(0, 0, w, h);
+
+      ctx.save();
+      ctx.translate(w / 2, h / 2);
+      ctx.scale(camZoom, camZoom);
+      ctx.translate(-camX, -camY);
+
+      const nodes = visibleNodes();
+      const edges = visibleEdges();
+      const focusSet = (focusNeighborhood && selectedId) ? neighborSet(selectedId) : null;
+      const activeId = hoveredId || selectedId;
+
+      const baseEdge = isDark ? 'rgba(148,163,184,0.28)' : 'rgba(71,85,105,0.28)';
+      const dimEdge = isDark ? 'rgba(148,163,184,0.07)' : 'rgba(71,85,105,0.07)';
+      const hiEdge = isDark ? '#60a5fa' : '#2563eb';
+      const textMain = isDark ? '#e8edf7' : '#131b29';
+      const textSub = isDark ? '#94a3b8' : '#64748b';
+
+      for (const e of edges) {
+        const a = nodeById.get(e.src);
+        const b = nodeById.get(e.dst);
+        if (!a || !b) continue;
+        const isAdj = activeId && (e.src === activeId || e.dst === activeId);
+        const isDim = focusSet && (!focusSet.has(e.src) || !focusSet.has(e.dst));
+
+        ctx.strokeStyle = isAdj ? hiEdge : (isDim ? dimEdge : baseEdge);
+        ctx.lineWidth = isAdj ? 2.1 : 1.1;
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.stroke();
+
+        const dx = b.x - a.x, dy = b.y - a.y;
+        const len = Math.sqrt(dx * dx + dy * dy) || 1;
+        const ux = dx / len, uy = dy / len;
+        const rDst = b.id === selectedId ? 20 : 17;
+        const tipX = b.x - ux * (rDst + 2);
+        const tipY = b.y - uy * (rDst + 2);
+
+        ctx.fillStyle = isAdj ? hiEdge : (isDim ? dimEdge : baseEdge);
+        ctx.beginPath();
+        ctx.moveTo(tipX, tipY);
+        ctx.lineTo(tipX - ux * 7.5 - uy * 3.8, tipY - uy * 7.5 + ux * 3.8);
+        ctx.lineTo(tipX - ux * 7.5 + uy * 3.8, tipY - uy * 7.5 - ux * 3.8);
+        ctx.closePath();
+        ctx.fill();
+
+        if (isAdj) {
+          ctx.fillStyle = textSub;
+          ctx.font = '600 9.5px ui-monospace, monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(e.type, (a.x + b.x) / 2, (a.y + b.y) / 2 - 5);
+        }
+      }
+
+      for (const n of nodes) {
+        const isSel = n.id === selectedId;
+        const isHov = n.id === hoveredId;
+        const isMatch = matchesSearch(n);
+        const isDim = focusSet && !focusSet.has(n.id);
+        const r = isSel ? 20 : (isHov || isMatch ? 18 : 16);
+
+        ctx.save();
+        if (isDim) ctx.globalAlpha = 0.2;
+
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, r, 0, Math.PI * 2);
+        ctx.fillStyle = kindColor(n.kind);
+        ctx.fill();
+
+        if (isSel || isMatch) {
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = isMatch && !isSel ? '#f59e0b' : (isDark ? '#ffffff' : '#0f172a');
+          ctx.stroke();
+        }
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '700 9.5px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(n.id, n.x, n.y + 0.5);
+
+        ctx.textBaseline = 'alphabetic';
+        ctx.fillStyle = textMain;
+        ctx.font = (isSel ? '650 ' : '500 ') + '11px ui-sans-serif, system-ui, sans-serif';
+        const shortTitle = n.title.length > 28 ? n.title.slice(0, 27) + '…' : n.title;
+        ctx.fillText(shortTitle, n.x, n.y + r + 14);
+        ctx.restore();
+      }
+
+      ctx.restore();
+    }
+
+    function animate() {
+      if (simEnergy > 0.004) {
+        stepPhysics();
+        draw();
+      }
+      requestAnimationFrame(animate);
+    }
+
+    function findNodeAt(wx, wy) {
+      const nodes = visibleNodes();
+      for (let i = nodes.length - 1; i >= 0; i--) {
+        const n = nodes[i];
+        const dx = n.x - wx, dy = n.y - wy;
+        if (dx * dx + dy * dy <= 21 * 21) return n;
+      }
+      return null;
+    }
+
+    function appendFormattedText(container, text) {
+      const re = /\[\[([A-Z]+-\d+)(?:\s+§[^\]]+)?\]\[([^\]]+)\]\]/g;
+      let last = 0;
+      let m;
+      while ((m = re.exec(text)) !== null) {
+        if (m.index > last) {
+          container.appendChild(document.createTextNode(text.slice(last, m.index)));
+        }
+        const targetId = m[1];
+        const label = m[2];
+        const target = nodeById.get(targetId);
+        if (target) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'inline-rec-link';
+          btn.textContent = `${label} (${targetId})`;
+          btn.title = `${target.id}: ${target.title}`;
+          btn.addEventListener('click', () => jumpToRecord(target));
+          container.appendChild(btn);
+        } else {
+          container.appendChild(document.createTextNode(`${label} (${targetId})`));
+        }
+        last = re.lastIndex;
+      }
+      if (last < text.length) {
+        container.appendChild(document.createTextNode(text.slice(last)));
+      }
+    }
+
+    function jumpToRecord(rec) {
+      hiddenKinds.delete(rec.kind);
+      renderKindPills();
+      camX = rec.x;
+      camY = rec.y;
+      inspectRecord(rec);
+      updateHud();
+      draw();
+    }
+
+    function inspectRecord(rec) {
+      selectedId = rec.id;
+      inspector.textContent = '';
+
+      const head = document.createElement('div');
+      head.className = 'rec-header';
+
+      const badges = document.createElement('div');
+      badges.className = 'badge-row';
+
+      const idBadge = document.createElement('span');
+      idBadge.className = 'badge';
+      const dot = document.createElement('span');
+      dot.className = 'dot';
+      dot.style.background = kindColor(rec.kind);
+      idBadge.append(dot, document.createTextNode(`${rec.id} · ${kindLabel(rec.kind)}`));
+
+      const stBadge = document.createElement('span');
+      stBadge.className = 'badge';
+      stBadge.textContent = rec.status;
+
+      badges.append(idBadge, stBadge);
+      head.appendChild(badges);
+
+      const h2 = document.createElement('h2');
+      h2.className = 'rec-title';
+      h2.textContent = rec.title;
+      head.appendChild(h2);
+      inspector.appendChild(head);
+
+      const bodyWrap = document.createElement('div');
+      const secHeading = document.createElement('h3');
+      secHeading.className = 'section-heading';
+      secHeading.textContent = rec.sections && rec.sections.length ? 'Record Sections' : 'Definition';
+      bodyWrap.appendChild(secHeading);
+
+      const cards = document.createElement('div');
+      cards.className = 'card-list';
+      if (rec.sections && rec.sections.length) {
+        for (const s of rec.sections) {
+          const card = document.createElement('div');
+          card.className = 'sec-card';
+          if (s.key) {
+            const k = document.createElement('div');
+            k.className = 'sec-key';
+            k.textContent = `§${s.key}`;
+            card.appendChild(k);
+          }
+          const p = document.createElement('p');
+          p.className = 'sec-body';
+          appendFormattedText(p, s.text);
+          card.appendChild(p);
+          cards.appendChild(card);
+        }
+      } else if (rec.text) {
+        const card = document.createElement('div');
+        card.className = 'sec-card';
+        const p = document.createElement('p');
+        p.className = 'sec-body';
+        appendFormattedText(p, rec.text);
+        card.appendChild(p);
+        cards.appendChild(card);
+      }
+      bodyWrap.appendChild(cards);
+      inspector.appendChild(bodyWrap);
+
+      const outEdges = allEdges.filter(e => e.src === rec.id);
+      const inEdges = allEdges.filter(e => e.dst === rec.id);
+
+      function addEdges(label, list, isOut) {
+        if (!list.length) return;
+        const wrap = document.createElement('div');
+        const h = document.createElement('h3');
+        h.className = 'section-heading';
+        h.textContent = `${label} (${list.length})`;
+        wrap.appendChild(h);
+        const box = document.createElement('div');
+        box.className = 'edge-list';
+        for (const e of list) {
+          const target = nodeById.get(isOut ? e.dst : e.src);
+          if (!target) continue;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'edge-btn';
+          const left = document.createElement('span');
+          left.textContent = `${isOut ? '→' : '←'} ${target.id}: ${target.title}`;
+          const right = document.createElement('span');
+          right.className = 'edge-type';
+          right.textContent = e.type;
+          btn.append(left, right);
+          btn.addEventListener('click', () => jumpToRecord(target));
+          box.appendChild(btn);
+        }
+        wrap.appendChild(box);
+        inspector.appendChild(wrap);
+      }
+
+      addEdges('Outgoing Edges', outEdges, true);
+      addEdges('Incoming Edges', inEdges, false);
+
+      const cites = rec.citations || [];
+      const citeWrap = document.createElement('div');
+      const ch = document.createElement('h3');
+      ch.className = 'section-heading';
+      ch.textContent = `Reified in Code & Tests (${cites.length})`;
+      citeWrap.appendChild(ch);
+
+      if (!cites.length) {
+        const none = document.createElement('div');
+        none.className = 'muted';
+        none.textContent = 'No direct code comments cite this record (referenced via other records).';
+        citeWrap.appendChild(none);
+      } else {
+        const byFile = new Map();
+        for (const c of cites) {
+          if (!byFile.has(c.file)) byFile.set(c.file, []);
+          byFile.get(c.file).push(c);
+        }
+        const list = document.createElement('div');
+        list.className = 'card-list';
+        const baseBlob = `${meta.repo_url || 'https://github.com/the-recs-files/tetris-sample'}/blob/${meta.branch || 'congruence'}`;
+        for (const [file, items] of byFile.entries()) {
+          const grp = document.createElement('div');
+          grp.className = 'cite-group';
+          const fn = document.createElement('div');
+          fn.className = 'cite-file';
+          fn.textContent = file;
+          const lines = document.createElement('div');
+          lines.className = 'cite-lines';
+          for (const item of items) {
+            const a = document.createElement('a');
+            a.className = 'cite-link';
+            a.href = `${baseBlob}/${file}#L${item.line}`;
+            a.target = '_blank';
+            a.rel = 'noopener';
+            a.textContent = `L${item.line}`;
+            a.title = item.text;
+            lines.appendChild(a);
+          }
+          grp.append(fn, lines);
+          list.appendChild(grp);
+        }
+        citeWrap.appendChild(list);
+      }
+      inspector.appendChild(citeWrap);
+      draw();
+    }
+
+    canvas.addEventListener('mousedown', (ev) => {
+      const rect = canvas.getBoundingClientRect();
+      const w = screenToWorld(ev.clientX - rect.left, ev.clientY - rect.top);
+      dragStartX = ev.clientX;
+      dragStartY = ev.clientY;
+      movedDuringDrag = false;
+      const hit = findNodeAt(w.x, w.y);
+      if (hit) draggingNode = hit;
+      else panning = true;
+    });
+
+    window.addEventListener('mousemove', (ev) => {
+      const rect = canvas.getBoundingClientRect();
+      const sx = ev.clientX - rect.left;
+      const sy = ev.clientY - rect.top;
+      if (draggingNode) {
+        movedDuringDrag = true;
+        const w = screenToWorld(sx, sy);
+        draggingNode.x = w.x;
+        draggingNode.y = w.y;
+        draw();
+      } else if (panning) {
+        const dx = ev.clientX - dragStartX;
+        const dy = ev.clientY - dragStartY;
+        if (Math.abs(dx) > 2 || Math.abs(dy) > 2) movedDuringDrag = true;
+        camX -= dx / camZoom;
+        camY -= dy / camZoom;
+        dragStartX = ev.clientX;
+        dragStartY = ev.clientY;
+        draw();
+      } else {
+        const w = screenToWorld(sx, sy);
+        const hit = findNodeAt(w.x, w.y);
+        const nextHover = hit ? hit.id : null;
+        if (nextHover !== hoveredId) {
+          hoveredId = nextHover;
+          canvas.style.cursor = hit ? 'pointer' : 'grab';
+          draw();
+        }
+      }
+    });
+
+    window.addEventListener('mouseup', (ev) => {
+      if (!movedDuringDrag && ev.target === canvas) {
+        const rect = canvas.getBoundingClientRect();
+        const w = screenToWorld(ev.clientX - rect.left, ev.clientY - rect.top);
+        const hit = findNodeAt(w.x, w.y);
+        if (hit) inspectRecord(hit);
+      }
+      draggingNode = null;
+      panning = false;
+    });
+
+    canvas.addEventListener('wheel', (ev) => {
+      ev.preventDefault();
+      const factor = ev.deltaY < 0 ? 1.12 : 0.89;
+      camZoom = Math.min(3.5, Math.max(0.2, camZoom * factor));
+      draw();
+    }, { passive: false });
+
+    searchInput.addEventListener('input', () => {
+      searchTerm = searchInput.value.trim().toLowerCase();
+      if (searchTerm) {
+        const match = visibleNodes().find(matchesSearch);
+        if (match) {
+          camX = match.x;
+          camY = match.y;
+        }
+      }
+      draw();
+    });
+
+    focusBtn.addEventListener('click', () => {
+      focusNeighborhood = !focusNeighborhood;
+      focusBtn.classList.toggle('active', focusNeighborhood);
+      draw();
+    });
+    document.getElementById('fitBtn').addEventListener('click', fitView);
+    document.getElementById('reheatBtn').addEventListener('click', () => { simEnergy = 1.0; });
+
+    const workspace = document.querySelector('.workspace');
+    const resizer = document.getElementById('resizer');
+    let sidebarWidth = 430;
+
+    function setSidebarWidth(px) {
+      const maxW = Math.max(340, workspace.clientWidth - 260);
+      sidebarWidth = Math.round(Math.min(maxW, Math.max(260, px)));
+      workspace.style.setProperty('--sidebar-width', sidebarWidth + 'px');
+      resizeCanvas();
+    }
+
+    resizer.addEventListener('pointerdown', (ev) => {
+      ev.preventDefault();
+      resizer.classList.add('dragging');
+      resizer.setPointerCapture(ev.pointerId);
+    });
+    resizer.addEventListener('pointermove', (ev) => {
+      if (!resizer.classList.contains('dragging')) return;
+      const rect = workspace.getBoundingClientRect();
+      setSidebarWidth(rect.right - ev.clientX);
+    });
+    function stopResize(ev) {
+      if (!resizer.classList.contains('dragging')) return;
+      resizer.classList.remove('dragging');
+      if (resizer.hasPointerCapture(ev.pointerId)) resizer.releasePointerCapture(ev.pointerId);
+    }
+    resizer.addEventListener('pointerup', stopResize);
+    resizer.addEventListener('pointercancel', stopResize);
+    resizer.addEventListener('dblclick', () => setSidebarWidth(430));
+    resizer.addEventListener('keydown', (ev) => {
+      if (ev.key === 'ArrowLeft') { ev.preventDefault(); setSidebarWidth(sidebarWidth + 30); }
+      else if (ev.key === 'ArrowRight') { ev.preventDefault(); setSidebarWidth(sidebarWidth - 30); }
+    });
+
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+    loadData();
+    animate();
+  </script>
+</body>
+</html>
