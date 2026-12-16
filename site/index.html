@@ -367,6 +367,25 @@
       color: var(--text);
     }
 
+    .gherkin-pre {
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .gh-scenario {
+      color: light-dark(#7c3aed, #c4b5fd);
+      font-weight: 700;
+    }
+
+    .gh-kw {
+      color: light-dark(#0f766e, #5eead4);
+      font-weight: 700;
+    }
+
+    .gh-num {
+      color: light-dark(#b45309, #fcd34d);
+    }
+
     .inline-rec-link {
       display: inline;
       padding: 0 4px;
@@ -928,6 +947,59 @@
       }
     }
 
+    function buildGherkinCodeCard(key, text) {
+      const card = document.createElement('div');
+      card.className = 'code-card';
+
+      const head = document.createElement('div');
+      head.className = 'code-card-head';
+      head.textContent = `§${key} · Gherkin Example`;
+
+      const pre = document.createElement('pre');
+      pre.className = 'gherkin-pre';
+      const code = document.createElement('code');
+
+      const lines = text.split('\n');
+      lines.forEach((line, idx) => {
+        if (idx > 0) code.appendChild(document.createTextNode('\n'));
+        const kwMatch = line.match(/^(\s*)(Given|When|Then|And|But)(\b.*)$/);
+        if (kwMatch) {
+          if (kwMatch[1]) code.appendChild(document.createTextNode(kwMatch[1]));
+          const kw = document.createElement('span');
+          kw.className = 'gh-kw';
+          kw.textContent = kwMatch[2];
+          code.appendChild(kw);
+          appendGherkinRest(code, kwMatch[3]);
+        } else if (idx === 0) {
+          const scen = document.createElement('span');
+          scen.className = 'gh-scenario';
+          scen.textContent = line;
+          code.appendChild(scen);
+        } else {
+          appendGherkinRest(code, line);
+        }
+      });
+
+      pre.appendChild(code);
+      card.append(head, pre);
+      return card;
+    }
+
+    function appendGherkinRest(container, text) {
+      const re = /\b-?\d+(?:\.\d+)?\b/g;
+      let last = 0;
+      let m;
+      while ((m = re.exec(text)) !== null) {
+        if (m.index > last) container.appendChild(document.createTextNode(text.slice(last, m.index)));
+        const num = document.createElement('span');
+        num.className = 'gh-num';
+        num.textContent = m[0];
+        container.appendChild(num);
+        last = re.lastIndex;
+      }
+      if (last < text.length) container.appendChild(document.createTextNode(text.slice(last)));
+    }
+
     function appendRecordBody(container, text) {
       const blockRe = /#\+begin_src(?:\s+([a-zA-Z0-9_-]+))?\n([\s\S]*?)#\+end_src/g;
       let last = 0;
@@ -1014,11 +1086,16 @@
         const bodyWrap = document.createElement('div');
         const bodyHeading = document.createElement('h3');
         bodyHeading.className = 'section-heading';
-        bodyHeading.textContent = rec.kind === 'DD' ? 'Data Description (Lean 4)' : 'Record Text';
+        bodyHeading.textContent = rec.kind === 'DD'
+          ? 'Data Description (Lean 4)'
+          : (rec.kind === 'BR' ? 'Rule' : 'Record Text');
         bodyWrap.appendChild(bodyHeading);
         const bodyCards = document.createElement('div');
         bodyCards.className = 'card-list';
-        appendRecordBody(bodyCards, rec.text);
+        const displayText = (rec.kind === 'BR' && rec.sections && rec.sections.length)
+          ? rec.text.split(/\n\s*\n\s*1\.\s/)[0].trim()
+          : rec.text;
+        appendRecordBody(bodyCards, displayText);
         bodyWrap.appendChild(bodyCards);
         inspector.appendChild(bodyWrap);
       }
@@ -1029,12 +1106,18 @@
         secHeading.className = 'section-heading';
         secHeading.textContent = rec.kind === 'DD'
           ? `Invariants (${rec.sections.length})`
-          : `Citable Sections (${rec.sections.length})`;
+          : (rec.kind === 'BR'
+            ? `Examples (${rec.sections.length})`
+            : `Citable Sections (${rec.sections.length})`);
         secWrap.appendChild(secHeading);
 
         const cards = document.createElement('div');
         cards.className = 'card-list';
         for (const s of rec.sections) {
+          if (rec.kind === 'BR' && s.kind === 'Example') {
+            cards.appendChild(buildGherkinCodeCard(s.key, s.text));
+            continue;
+          }
           const card = document.createElement('div');
           card.className = 'sec-card';
           if (s.key) {
