@@ -338,6 +338,35 @@
       word-break: break-word;
     }
 
+    .code-card {
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      background: var(--bg);
+      overflow: hidden;
+    }
+
+    .code-card-head {
+      padding: 4px 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      background: var(--panel-alt);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .code-card pre {
+      margin: 0;
+      padding: 10px 12px;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--text);
+    }
+
     .inline-rec-link {
       display: inline;
       padding: 0 4px;
@@ -870,7 +899,7 @@
     }
 
     function appendFormattedText(container, text) {
-      const re = /\[\[([A-Z]+-\d+)(?:\s+§[^\]]+)?\]\[([^\]]+)\]\]/g;
+      const re = /\[\[([A-Z]+-\d+)(?:\s+(§[^\]]+))?\](?:\[([^\]]+)\])?\]/g;
       let last = 0;
       let m;
       while ((m = re.exec(text)) !== null) {
@@ -878,23 +907,66 @@
           container.appendChild(document.createTextNode(text.slice(last, m.index)));
         }
         const targetId = m[1];
-        const label = m[2];
+        const sec = m[2] || '';
+        const label = m[3] || (sec ? `${targetId} ${sec}` : targetId);
         const target = nodeById.get(targetId);
         if (target) {
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.className = 'inline-rec-link';
-          btn.textContent = `${label} (${targetId})`;
+          btn.textContent = m[3] ? `${label} (${targetId}${sec ? ' ' + sec : ''})` : label;
           btn.title = `${target.id}: ${target.title}`;
           btn.addEventListener('click', () => jumpToRecord(target));
           container.appendChild(btn);
         } else {
-          container.appendChild(document.createTextNode(`${label} (${targetId})`));
+          container.appendChild(document.createTextNode(label));
         }
         last = re.lastIndex;
       }
       if (last < text.length) {
         container.appendChild(document.createTextNode(text.slice(last)));
+      }
+    }
+
+    function appendRecordBody(container, text) {
+      const blockRe = /#\+begin_src(?:\s+([a-zA-Z0-9_-]+))?\n([\s\S]*?)#\+end_src/g;
+      let last = 0;
+      let m;
+      while ((m = blockRe.exec(text)) !== null) {
+        const before = text.slice(last, m.index).trim();
+        if (before) {
+          const card = document.createElement('div');
+          card.className = 'sec-card';
+          const p = document.createElement('p');
+          p.className = 'sec-body';
+          appendFormattedText(p, before);
+          card.appendChild(p);
+          container.appendChild(card);
+        }
+        const lang = (m[1] || 'code').toLowerCase();
+        const codeText = m[2].replace(/\n$/, '');
+        const codeCard = document.createElement('div');
+        codeCard.className = 'code-card';
+        const head = document.createElement('div');
+        head.className = 'code-card-head';
+        head.textContent = lang === 'lean' ? 'Lean 4' : lang;
+        const pre = document.createElement('pre');
+        const code = document.createElement('code');
+        code.textContent = codeText;
+        pre.appendChild(code);
+        codeCard.append(head, pre);
+        container.appendChild(codeCard);
+        last = blockRe.lastIndex;
+      }
+      const tail = text.slice(last).trim();
+      if (tail) {
+        const card = document.createElement('div');
+        card.className = 'sec-card';
+        const p = document.createElement('p');
+        p.className = 'sec-body';
+        appendFormattedText(p, tail);
+        card.appendChild(p);
+        container.appendChild(card);
       }
     }
 
@@ -938,15 +1010,30 @@
       head.appendChild(h2);
       inspector.appendChild(head);
 
-      const bodyWrap = document.createElement('div');
-      const secHeading = document.createElement('h3');
-      secHeading.className = 'section-heading';
-      secHeading.textContent = rec.sections && rec.sections.length ? 'Record Sections' : 'Definition';
-      bodyWrap.appendChild(secHeading);
+      if (rec.text) {
+        const bodyWrap = document.createElement('div');
+        const bodyHeading = document.createElement('h3');
+        bodyHeading.className = 'section-heading';
+        bodyHeading.textContent = rec.kind === 'DD' ? 'Data Description (Lean 4)' : 'Record Text';
+        bodyWrap.appendChild(bodyHeading);
+        const bodyCards = document.createElement('div');
+        bodyCards.className = 'card-list';
+        appendRecordBody(bodyCards, rec.text);
+        bodyWrap.appendChild(bodyCards);
+        inspector.appendChild(bodyWrap);
+      }
 
-      const cards = document.createElement('div');
-      cards.className = 'card-list';
       if (rec.sections && rec.sections.length) {
+        const secWrap = document.createElement('div');
+        const secHeading = document.createElement('h3');
+        secHeading.className = 'section-heading';
+        secHeading.textContent = rec.kind === 'DD'
+          ? `Invariants (${rec.sections.length})`
+          : `Citable Sections (${rec.sections.length})`;
+        secWrap.appendChild(secHeading);
+
+        const cards = document.createElement('div');
+        cards.className = 'card-list';
         for (const s of rec.sections) {
           const card = document.createElement('div');
           card.className = 'sec-card';
@@ -962,17 +1049,9 @@
           card.appendChild(p);
           cards.appendChild(card);
         }
-      } else if (rec.text) {
-        const card = document.createElement('div');
-        card.className = 'sec-card';
-        const p = document.createElement('p');
-        p.className = 'sec-body';
-        appendFormattedText(p, rec.text);
-        card.appendChild(p);
-        cards.appendChild(card);
+        secWrap.appendChild(cards);
+        inspector.appendChild(secWrap);
       }
-      bodyWrap.appendChild(cards);
-      inspector.appendChild(bodyWrap);
 
       const outEdges = allEdges.filter(e => e.src === rec.id);
       const inEdges = allEdges.filter(e => e.dst === rec.id);
