@@ -1,0 +1,176 @@
+{
+  "format_version": 5,
+  "next_node_id": 308,
+  "next_rel_id": 511,
+  "checkpoint_lsn": 8,
+  "commit_ts": 13,
+  "node_parts": [
+    {
+      "path": "nodes/0-262144-e2ddfaefcbbd2bfa5044feba7209520c.parquet",
+      "id_lo": 0,
+      "id_hi": 262144,
+      "rows": 118,
+      "bytes": 12667
+    }
+  ],
+  "rel_parts": [
+    {
+      "path": "relationships/0-262144-0f07a5d118687609f1d1c17759be15bf.parquet",
+      "id_lo": 0,
+      "id_hi": 262144,
+      "rows": 185,
+      "bytes": 3267
+    }
+  ],
+  "bytes_per_node": 107.34745762711864,
+  "bytes_per_rel": 17.65945945945946,
+  "codec": "parquet",
+  "indexes": [
+    {
+      "name": "recordSearch",
+      "label": "Record",
+      "property": "title,text#FULLTEXT#recordSearch"
+    },
+    {
+      "name": "record_former_id",
+      "label": "Record",
+      "property": "former_id"
+    },
+    {
+      "name": "record_id",
+      "label": "Record",
+      "property": "id"
+    },
+    {
+      "name": "record_recorded_at",
+      "label": "Record",
+      "property": "recorded_at"
+    },
+    {
+      "name": "sectionSearch",
+      "label": "Section",
+      "property": "key,text#FULLTEXT#sectionSearch"
+    }
+  ],
+  "constraints": [],
+  "theater": {
+    "databases": {
+      "neo4j": [
+        25,
+        false
+      ],
+      "system": [
+        25,
+        false
+      ],
+      "system_ontologies": [
+        25,
+        false
+      ]
+    },
+    "index_details": {
+      "recordSearch": {
+        "kind": "Fulltext",
+        "relationship": false,
+        "labels": [
+          "Record"
+        ],
+        "properties": [
+          "title",
+          "text"
+        ],
+        "with_properties": []
+      },
+      "record_former_id": {
+        "kind": "Range",
+        "relationship": false,
+        "labels": [
+          "Record"
+        ],
+        "properties": [
+          "former_id"
+        ],
+        "with_properties": []
+      },
+      "record_id": {
+        "kind": "Range",
+        "relationship": false,
+        "labels": [
+          "Record"
+        ],
+        "properties": [
+          "id"
+        ],
+        "with_properties": []
+      },
+      "record_recorded_at": {
+        "kind": "Range",
+        "relationship": false,
+        "labels": [
+          "Record"
+        ],
+        "properties": [
+          "recorded_at"
+        ],
+        "with_properties": []
+      },
+      "sectionSearch": {
+        "kind": "Fulltext",
+        "relationship": false,
+        "labels": [
+          "Section"
+        ],
+        "properties": [
+          "key",
+          "text"
+        ],
+        "with_properties": []
+      }
+    },
+    "index_options": {
+      "recordSearch": {
+        "indexConfig": {
+          "t": "map",
+          "v": {
+            "fulltext.analyzer": {
+              "t": "string",
+              "v": "standard-no-stop-words"
+            },
+            "fulltext.eventually_consistent": {
+              "t": "bool",
+              "v": false
+            }
+          }
+        }
+      },
+      "record_former_id": {},
+      "record_id": {},
+      "record_recorded_at": {},
+      "sectionSearch": {
+        "indexConfig": {
+          "t": "map",
+          "v": {
+            "fulltext.analyzer": {
+              "t": "string",
+              "v": "standard-no-stop-words"
+            },
+            "fulltext.eventually_consistent": {
+              "t": "bool",
+              "v": false
+            }
+          }
+        }
+      }
+    },
+    "graph_types": {},
+    "current_graph_type": {
+      "node_types": [],
+      "edge_types": [],
+      "constraints": [],
+      "drop_constraint_names": []
+    },
+    "derived_constraints": {}
+  },
+  "query_engine": "in-memory",
+  "write_engine": "local"
+}
