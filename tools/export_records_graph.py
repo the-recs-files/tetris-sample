@@ -128,7 +128,16 @@ def export_graph(relate_bin: Path, database: Path) -> dict:
         database,
         (
             "MATCH (a:Record)-[e]->(b:Record) "
-            "RETURN a.id AS src, type(e) AS type, b.id AS dst, properties(e) AS props"
+            "RETURN a.id AS src, '' AS from_section, type(e) AS type, b.id AS dst, properties(e) AS props"
+        ),
+    )
+
+    section_edge_rows = run_cypher(
+        relate_bin,
+        database,
+        (
+            "MATCH (a:Record)-[:HAS_SECTION]->(s:Section)-[e]->(b:Record) "
+            "RETURN a.id AS src, s.key AS from_section, type(e) AS type, b.id AS dst, properties(e) AS props"
         ),
     )
 
@@ -154,13 +163,14 @@ def export_graph(relate_bin: Path, database: Path) -> dict:
 
     edges = []
     seen_edges = set()
-    for row in edge_rows:
+    for row in edge_rows + section_edge_rows:
         src, etype, dst = row["src"], row["type"], row["dst"]
+        from_section = row.get("from_section") or ""
         if src not in standing_ids or dst not in standing_ids:
             continue
         props = row.get("props") or {}
         sections = props.get("sections") or []
-        key = (src, etype, dst, tuple(sections))
+        key = (src, from_section, etype, dst, tuple(sections))
         if key in seen_edges:
             continue
         seen_edges.add(key)
@@ -169,6 +179,7 @@ def export_graph(relate_bin: Path, database: Path) -> dict:
                 "src": src,
                 "dst": dst,
                 "type": etype,
+                "from_section": from_section,
                 "sections": sections,
             }
         )

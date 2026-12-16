@@ -5,9 +5,9 @@
     "branch": "congruence",
     "store_branch": "records-store",
     "vision": "A player launches a command-line Tetris game in a terminal and plays a complete,\nresponsive session of classic falling-block Tetris\u2014moving, rotating, and\ndropping the seven standard tetrominoes on a 10x20 playfield, clearing completed\nlines for points as gravity speeds up, until a newly spawned piece can no longer\nfit\u2014with zero external dependencies beyond Python 3's standard library.",
-    "exported_at": "2026-12-16T23:17:11.057263+00:00",
+    "exported_at": "2026-12-16T23:30:39.153359+00:00",
     "record_count": 21,
-    "edge_count": 66,
+    "edge_count": 78,
     "citation_count": 361
   },
   "nodes": [
@@ -2674,120 +2674,140 @@
       "src": "UL-1",
       "dst": "BC-1",
       "type": "BELONGS_TO",
+      "from_section": "",
       "sections": []
     },
     {
       "src": "UL-2",
       "dst": "BC-1",
       "type": "BELONGS_TO",
+      "from_section": "",
       "sections": []
     },
     {
       "src": "UL-3",
       "dst": "BC-1",
       "type": "BELONGS_TO",
+      "from_section": "",
       "sections": []
     },
     {
       "src": "UL-3",
       "dst": "UL-1",
       "type": "USES",
+      "from_section": "",
       "sections": []
     },
     {
       "src": "UL-3",
       "dst": "UL-2",
       "type": "USES",
+      "from_section": "",
       "sections": []
     },
     {
       "src": "UL-4",
       "dst": "BC-1",
       "type": "BELONGS_TO",
+      "from_section": "",
       "sections": []
     },
     {
       "src": "UL-4",
       "dst": "UL-2",
       "type": "USES",
+      "from_section": "",
       "sections": []
     },
     {
       "src": "UL-5",
       "dst": "BC-1",
       "type": "BELONGS_TO",
+      "from_section": "",
       "sections": []
     },
     {
       "src": "UL-5",
       "dst": "UL-1",
       "type": "USES",
+      "from_section": "",
       "sections": []
     },
     {
       "src": "UL-6",
       "dst": "BC-1",
       "type": "BELONGS_TO",
+      "from_section": "",
       "sections": []
     },
     {
       "src": "UL-6",
       "dst": "UL-3",
       "type": "USES",
+      "from_section": "",
       "sections": []
     },
     {
       "src": "UL-7",
       "dst": "BC-1",
       "type": "BELONGS_TO",
+      "from_section": "",
       "sections": []
     },
     {
       "src": "UL-7",
       "dst": "UL-1",
       "type": "USES",
+      "from_section": "",
       "sections": []
     },
     {
       "src": "UL-7",
       "dst": "UL-3",
       "type": "USES",
+      "from_section": "",
       "sections": []
     },
     {
       "src": "UL-8",
       "dst": "BC-1",
       "type": "BELONGS_TO",
+      "from_section": "",
       "sections": []
     },
     {
       "src": "UL-8",
       "dst": "UL-4",
       "type": "USES",
+      "from_section": "",
       "sections": []
     },
     {
       "src": "UL-8",
       "dst": "UL-3",
       "type": "USES",
+      "from_section": "",
       "sections": []
     },
     {
       "src": "UL-8",
       "dst": "UL-1",
       "type": "USES",
+      "from_section": "",
       "sections": []
     },
     {
       "src": "ADR-1",
       "dst": "UL-8",
       "type": "USES",
+      "from_section": "",
       "sections": []
     },
     {
       "src": "DD-1",
       "dst": "ADR-1",
       "type": "CITES",
+      "from_section": "",
       "sections": [
         "Decision"
       ]
@@ -2796,36 +2816,42 @@
       "src": "DD-1",
       "dst": "UL-4",
       "type": "USES",
+      "from_section": "",
       "sections": []
     },
     {
       "src": "DD-1",
       "dst": "UL-2",
       "type": "USES",
+      "from_section": "",
       "sections": []
     },
     {
       "src": "DD-1",
       "dst": "UL-3",
       "type": "USES",
+      "from_section": "",
       "sections": []
     },
     {
       "src": "DD-1",
       "dst": "UL-1",
       "type": "USES",
+      "from_section": "",
       "sections": []
     },
     {
       "src": "DD-1",
       "dst": "UL-8",
       "type": "USES",
+      "from_section": "",
       "sections": []
     },
     {
       "src": "IO-1",
       "dst": "ADR-1",
       "type": "CITES",
+      "from_section": "",
       "sections": [
         "Decision"
       ]
@@ -2834,240 +2860,364 @@
       "src": "IO-1",
       "dst": "UL-8",
       "type": "USES",
+      "from_section": "",
       "sections": []
     },
     {
       "src": "IO-1",
       "dst": "UL-3",
       "type": "USES",
+      "from_section": "",
       "sections": []
     },
     {
       "src": "UI-1",
       "dst": "DD-1",
       "type": "CITES",
+      "from_section": "",
       "sections": []
     },
     {
       "src": "UI-1",
       "dst": "IO-1",
       "type": "CITES",
+      "from_section": "",
       "sections": []
     },
     {
       "src": "UI-1",
       "dst": "UL-7",
       "type": "USES",
+      "from_section": "",
       "sections": []
     },
     {
       "src": "UI-1",
       "dst": "UL-8",
       "type": "USES",
+      "from_section": "",
       "sections": []
     },
     {
       "src": "UI-1",
       "dst": "UL-2",
       "type": "USES",
+      "from_section": "",
       "sections": []
     },
     {
       "src": "UI-1",
       "dst": "UL-3",
       "type": "USES",
+      "from_section": "",
       "sections": []
     },
     {
       "src": "UI-1",
       "dst": "UL-1",
       "type": "USES",
+      "from_section": "",
       "sections": []
     },
     {
       "src": "BR-1",
       "dst": "UL-3",
       "type": "USES",
+      "from_section": "",
       "sections": []
     },
     {
       "src": "BR-1",
       "dst": "UL-1",
       "type": "USES",
+      "from_section": "",
       "sections": []
     },
     {
       "src": "BR-2",
       "dst": "UL-4",
       "type": "USES",
+      "from_section": "",
       "sections": []
     },
     {
       "src": "BR-2",
       "dst": "UL-2",
       "type": "USES",
+      "from_section": "",
       "sections": []
     },
     {
       "src": "BR-3",
       "dst": "BR-1",
       "type": "CITES",
+      "from_section": "",
       "sections": []
     },
     {
       "src": "BR-3",
       "dst": "UL-1",
       "type": "USES",
+      "from_section": "",
       "sections": []
     },
     {
       "src": "BR-3",
       "dst": "UL-3",
       "type": "USES",
+      "from_section": "",
       "sections": []
     },
     {
       "src": "BR-4",
       "dst": "UL-5",
       "type": "USES",
+      "from_section": "",
       "sections": []
     },
     {
       "src": "BR-4",
       "dst": "UL-3",
       "type": "USES",
+      "from_section": "",
       "sections": []
     },
     {
       "src": "BR-4",
       "dst": "UL-6",
       "type": "USES",
+      "from_section": "",
       "sections": []
     },
     {
       "src": "BR-5",
       "dst": "BR-4",
       "type": "CITES",
+      "from_section": "",
       "sections": []
     },
     {
       "src": "BR-5",
       "dst": "BR-1",
       "type": "CITES",
+      "from_section": "",
       "sections": []
     },
     {
       "src": "BR-5",
       "dst": "UL-5",
       "type": "USES",
+      "from_section": "",
       "sections": []
     },
     {
       "src": "BR-5",
       "dst": "UL-1",
       "type": "USES",
+      "from_section": "",
       "sections": []
     },
     {
       "src": "BR-5",
       "dst": "UL-3",
       "type": "USES",
+      "from_section": "",
       "sections": []
     },
     {
       "src": "BR-6",
       "dst": "BR-1",
       "type": "CITES",
+      "from_section": "",
       "sections": []
     },
     {
       "src": "BR-6",
       "dst": "UL-7",
       "type": "USES",
+      "from_section": "",
       "sections": []
     },
     {
       "src": "BR-6",
       "dst": "UL-1",
       "type": "USES",
+      "from_section": "",
       "sections": []
     },
     {
       "src": "BR-6",
       "dst": "UL-3",
       "type": "USES",
+      "from_section": "",
       "sections": []
     },
     {
       "src": "UC-1",
       "dst": "UL-7",
       "type": "USES",
+      "from_section": "",
       "sections": []
     },
     {
       "src": "UC-1",
       "dst": "UL-4",
       "type": "USES",
+      "from_section": "",
       "sections": []
     },
     {
       "src": "UC-1",
       "dst": "UL-5",
       "type": "USES",
+      "from_section": "",
       "sections": []
     },
     {
       "src": "UC-1",
       "dst": "UL-1",
       "type": "USES",
+      "from_section": "",
       "sections": []
     },
     {
       "src": "UC-1",
       "dst": "UL-3",
       "type": "USES",
+      "from_section": "",
       "sections": []
     },
     {
       "src": "UC-2",
       "dst": "UC-1",
       "type": "CALLS",
+      "from_section": "",
       "sections": []
     },
     {
       "src": "UC-2",
       "dst": "UL-7",
       "type": "USES",
+      "from_section": "",
       "sections": []
     },
     {
       "src": "UC-2",
       "dst": "UL-6",
       "type": "USES",
+      "from_section": "",
       "sections": []
     },
     {
       "src": "UC-2",
       "dst": "UL-4",
       "type": "USES",
+      "from_section": "",
       "sections": []
     },
     {
       "src": "UC-2",
       "dst": "UL-3",
       "type": "USES",
+      "from_section": "",
       "sections": []
     },
     {
       "src": "UC-2",
       "dst": "UL-1",
       "type": "USES",
+      "from_section": "",
       "sections": []
     },
     {
       "src": "UC-2",
       "dst": "UL-8",
       "type": "USES",
+      "from_section": "",
+      "sections": []
+    },
+    {
+      "src": "UC-2",
+      "dst": "ADR-1",
+      "type": "CITES",
+      "from_section": "1",
+      "sections": []
+    },
+    {
+      "src": "UC-2",
+      "dst": "DD-1",
+      "type": "CITES",
+      "from_section": "1",
+      "sections": []
+    },
+    {
+      "src": "UC-2",
+      "dst": "IO-1",
+      "type": "CITES",
+      "from_section": "3",
+      "sections": []
+    },
+    {
+      "src": "UC-2",
+      "dst": "UI-1",
+      "type": "CITES",
+      "from_section": "2",
+      "sections": []
+    },
+    {
+      "src": "UC-2",
+      "dst": "BR-1",
+      "type": "CITES",
+      "from_section": "3",
+      "sections": []
+    },
+    {
+      "src": "UC-2",
+      "dst": "BR-2",
+      "type": "CITES",
+      "from_section": "1",
+      "sections": []
+    },
+    {
+      "src": "UC-1",
+      "dst": "BR-2",
+      "type": "CITES",
+      "from_section": "4",
+      "sections": []
+    },
+    {
+      "src": "UC-2",
+      "dst": "BR-3",
+      "type": "CITES",
+      "from_section": "3",
+      "sections": []
+    },
+    {
+      "src": "UC-2",
+      "dst": "BR-4",
+      "type": "CITES",
+      "from_section": "4",
+      "sections": []
+    },
+    {
+      "src": "UC-1",
+      "dst": "BR-4",
+      "type": "CITES",
+      "from_section": "3",
+      "sections": []
+    },
+    {
+      "src": "UC-1",
+      "dst": "BR-5",
+      "type": "CITES",
+      "from_section": "2",
+      "sections": []
+    },
+    {
+      "src": "UC-1",
+      "dst": "BR-6",
+      "type": "CITES",
+      "from_section": "4a",
       "sections": []
     }
   ]

@@ -808,7 +808,8 @@
           ctx.fillStyle = textSub;
           ctx.font = '600 9.5px ui-monospace, monospace';
           ctx.textAlign = 'center';
-          ctx.fillText(e.type, (a.x + b.x) / 2, (a.y + b.y) / 2 - 5);
+          const lbl = e.from_section ? `§${e.from_section} ${e.type}` : e.type;
+          ctx.fillText(lbl, (a.x + b.x) / 2, (a.y + b.y) / 2 - 5);
         }
       }
 
@@ -995,7 +996,7 @@
           left.textContent = `${isOut ? '→' : '←'} ${target.id}: ${target.title}`;
           const right = document.createElement('span');
           right.className = 'edge-type';
-          right.textContent = e.type;
+          right.textContent = e.from_section ? `§${e.from_section} · ${e.type}` : e.type;
           btn.append(left, right);
           btn.addEventListener('click', () => jumpToRecord(target));
           box.appendChild(btn);

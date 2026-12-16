@@ -4,7 +4,7 @@ A minimum viable command-line Tetris game in Python 3 (standard library + `curse
 
 ## Live Records Showcase (GitHub Pages)
 
-Browse the interactive standing-records graph — all **21 standing records**, **66 RelateDB edges**, and **361 clickable code & test citations** linking every rule and use case directly to `src/tetris/` and `tests/` — at:
+Browse the interactive standing-records graph — all **21 standing records**, **78 RelateDB edges**, and **361 clickable code & test citations** linking every rule and use case directly to `src/tetris/` and `tests/` — at:
 
 **https://the-recs-files.github.io/tetris-sample/**
 
